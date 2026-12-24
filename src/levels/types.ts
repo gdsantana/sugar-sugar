@@ -1,0 +1,20 @@
+export interface Rect { x: number; y: number; w: number; h: number }
+
+export interface Emitter {
+  /** Ponta do bico, em unidades do mundo. */
+  x: number;
+  y: number;
+  /** Grãos por segundo. */
+  rate: number;
+}
+
+/** `x` e `y` são o canto superior esquerdo. */
+export interface Cup extends Rect { target: number }
+
+export interface Level {
+  id: number;
+  emitters: Emitter[];
+  cups: Cup[];
+  solids: Rect[];
+  hint?: string;
+}

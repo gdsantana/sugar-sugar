@@ -2,7 +2,21 @@
 
 Puzzle de física para celular: o açúcar cai, você desenha linhas com o dedo e leva cada cor até a caneca certa. Inspirado na série *sugar, sugar*, de Bart Bonte.
 
-**Status:** fase 1 (pesquisa) concluída. Próxima: fase 2, MVP com o level 1.
+**Status:** MVP com o level 1 jogável. Falta avaliar em celulares reais antes da fase 3.
+
+## Rodar
+
+```sh
+npm install
+npm run dev      # abre também na rede local, para testar no celular
+npm test         # simulação
+npm run build    # gera dist/index.html, um arquivo único
+npm run e2e      # joga o level 1 por toque no build (usa o Playwright do ambiente)
+```
+
+Abra com `#fps` no fim do endereço para ver quadros por segundo e número de grãos.
+
+## Documentação
 
 | Documento | Conteúdo |
 |---|---|

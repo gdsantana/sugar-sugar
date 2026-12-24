@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sugar sugar</title>
+<meta name="claude:search" content="Jogo de puzzle de física para celular, em português. Açúcar cai de um açucareiro e o jogador desenha linhas com o dedo para levá-lo até a caneca, que conta de 100 a 0. Uma fase, com desfazer e reiniciar, em fundo verde-petróleo. Falling sand, line drawing puzzle, parecido com sugar, sugar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f4a50">
+</head>
+<body>
+<canvas id="game" aria-label="Área do jogo: desenhe linhas para levar o açúcar até a caneca"></canvas>
+<header>
+  <h1 id="level">Level 1</h1>
+  <button id="undo" type="button" aria-label="Desfazer última linha" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5 5 0 0 1 0 10h-3"/></svg>
+  </button>
+  <button id="restart" type="button" aria-label="Reiniciar o level">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.400M19.5 3.5v4.300h-4.300"/></svg>
+  </button>
+</header>
+<p id="hint"></p>
+<output id="fps" hidden></output>
+<section id="win" role="dialog" aria-labelledby="win-title" hidden>
+  <h2 id="win-title">Adoçou!</h2>
+  <p id="win-text"></p>
+  <button id="again" type="button">Jogar de novo</button>
+</section>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

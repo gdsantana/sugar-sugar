@@ -8,6 +8,10 @@ Idioma da documentação e dos commits: português.
 2. Consulte `docs/02-mecanicas.md` para regras e parâmetros da física.
 3. `docs/01-pesquisa.md` só é necessário para dúvidas sobre os jogos de referência.
 
+## Comandos
+`npm test` (simulação), `npm run build` e depois `npm run e2e` (joga por toque; imagens em `e2e/saida/`).
+Parâmetros da física ficam em `src/sim/constants.ts`.
+
 ## Regras
 - Só celular em retrato. Não criar versão desktop por enquanto.
 - Não copiar código, fases, arte, música ou nome dos jogos originais. Builds "offline" deles no GitHub não são open source.

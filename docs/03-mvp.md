@@ -26,8 +26,7 @@ src/
   levels/   fases como dados
   render/   canvas
   input/    toque -> traços
-  ui/       botões, vitória
-  main.ts   laço de passo fixo
+  main.ts   laço de passo fixo, botões e vitória
 ```
 
 ## Tela
@@ -45,7 +44,7 @@ Ensina uma única ideia: ligar o bico à caneca com uma linha. Desenho próprio,
 ```ts
 {
   id: 1,
-  emitters: [{ x: 100, y: 110, rate: 30 }],
+  emitters: [{ x: 100, y: 110, rate: 40 }],
   cups: [{ x: 250, y: 500, w: 60, h: 56, target: 100 }],
   solids: [],
   hint: "Desenhe um caminho até a caneca",
@@ -56,13 +55,19 @@ Ensina uma única ideia: ligar o bico à caneca com uma linha. Desenho próprio,
 
 ## Critérios de aceite
 
-- [ ] Sem desenhar nada, a caneca continua em 100.
-- [ ] Teste automático: um traço de referência vence a fase, sempre com o mesmo resultado para a mesma semente.
-- [ ] Açúcar não atravessa linha, nem em traço rápido.
-- [ ] Desfazer remove só o último traço; reiniciar volta ao estado inicial.
-- [ ] Ao chegar em 0 aparece a vitória, com opção de jogar de novo.
-- [ ] A página não rola, não dá zoom e não recarrega ao desenhar (testar em iPhone e Android reais).
-- [ ] 60 quadros por segundo com 2.000 grãos num celular intermediário.
+Verificado por teste automático (`npm test` e `npm run e2e`):
+
+- [x] Sem desenhar nada, a caneca continua em 100.
+- [x] Um traço de referência vence a fase, sempre igual para a mesma semente. Três caminhos diferentes vencem com 10 sementes cada, entre 4 e 7 s nas medições.
+- [x] Açúcar não atravessa linha, nem em traço rápido.
+- [x] Desfazer remove só o último traço; reiniciar volta ao estado inicial.
+- [x] Ao chegar em 0 aparece a vitória, com opção de jogar de novo.
+- [x] Jogável por toque emulado em 360×560, 360×640, 390×844 e 412×915.
+
+Falta verificar em aparelhos reais:
+
+- [ ] A página não rola, não dá zoom e não recarrega ao desenhar, em iPhone e Android. Emulado no Chromium, passou; o Safari não foi testado.
+- [ ] 60 quadros por segundo com 2.000 grãos num celular intermediário (abrir com `#fps`). Emulado com CPU 6x mais lenta: 54 com 709 grãos.
 
 ## Perguntas que o MVP responde
 
@@ -74,7 +79,7 @@ Ensina uma única ideia: ligar o bico à caneca com uma linha. Desenho próprio,
 ## Roadmap
 
 1. ✅ Pesquisa e mecânicas
-2. MVP com o level 1
+2. ✅ MVP com o level 1 (falta a avaliação em celular)
 3. Duas canecas, obstáculos, 5 fases, seleção de fases e progresso salvo
 4. Filtros e canecas coloridas (o coração do jogo)
 5. Gravidade, tela contínua, teletransporte

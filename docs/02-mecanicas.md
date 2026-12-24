@@ -30,6 +30,7 @@ Não há derrota nas fases básicas: errou, desfaz ou reinicia.
 
 Todos vêm das referências. Regras que as fontes não esclarecem e que decidimos assim:
 
+- **Pires:** é sólido; o açúcar que cai nele escorre para fora.
 - **Caneca cheia:** continua engolindo grãos, sem efeito. Evita que o excesso entupa a fase.
 - **Cor errada em caneca colorida:** é engolida sem contar.
 - **Linha desenhada sobre grãos:** o grão sobe para a célula livre mais próxima; se não houver, some.
@@ -45,14 +46,14 @@ Todos vêm das referências. Regras que as fontes não esclarecem e que decidimo
 
 A cada passo, de baixo para cima, cada grão tenta:
 
-1. Descer (acelera até 4 células por passo).
+1. Descer (acelera até 2 células por passo; com 4, o fio de açúcar ficava ralo e rápido demais).
 2. Descer na diagonal, preferindo a direção em que já ia. Exige que a célula ao lado também esteja livre, senão vaza por linhas finas.
 3. **Rolar:** se está sobre um sólido, procura um degrau para baixo até `ALCANCE` células para cada lado e anda uma célula nessa direção.
 4. Ficar parado.
 
 ### Por que a regra 3 é indispensável
 
-Testei o modelo num script descartável (Node, rampa de 120 células, 60 grãos/s, 20 s). Porcentagem de grãos que chegou ao fim:
+Teste da fase 1, num script descartável (rampa de 120 células, 60 grãos/s, 20 s, queda de até 4 células por passo). Porcentagem de grãos que chegou ao fim:
 
 | Inclinação | Sem rolar | `ALCANCE` 3 | `ALCANCE` 6 | `ALCANCE` 12 |
 |---|---|---|---|---|
@@ -68,8 +69,9 @@ O máximo prático é 93%, porque os últimos grãos ainda estavam caindo no fim
 - Sem rolar, o açúcar fica preso em qualquer rampa abaixo de 45°: o jogo não funcionaria.
 - **`ALCANCE` = 6** é o valor inicial. Rampas de cerca de 10° já escorrem e as quase planas seguram o açúcar.
 - Reproduz a referência: rampa íngreme escoa rápido, rampa rasa acumula.
-- Vazão com `ALCANCE` 6: cerca de 10 grãos/s a 10°, 20 a 15°, 30 a 20° e 57 a 30°. Por isso o bico deve começar em **30 grãos/s**: acima de 20° nada entope, e 100 grãos levam uns 4 s.
-- Custo: até 0,08 ms por passo com 3.200 grãos, **neste servidor**. A folga é grande diante dos 16 ms de um quadro, mas falta medir em celular.
+- Vazão medida no jogo (`ROLL_REACH` = 6): 10 grãos/s a 10°, 17 a 15°, 30 a 20°, 38 a 30° e 87 a 45°.
+- O bico do level 1 solta **40 grãos/s**: perto de 30° ou mais escoa tudo; abaixo disso acumula na rampa, mas ainda chega.
+- Custo no jogo: cerca de 0,6 ms por passo com 5.100 grãos, **neste servidor**. Falta medir em celular.
 
 ### Limites conhecidos do modelo
 

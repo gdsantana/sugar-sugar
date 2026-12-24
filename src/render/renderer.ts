@@ -1,0 +1,195 @@
+import { CELL, COLS, LINE_WIDTH, ROWS, SAUCER_H, SAUCER_OUT, WORLD_H, WORLD_W } from "../sim/constants";
+import type { Point, World } from "../sim/world";
+
+const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
+const C = {
+  wall: "#0f4a50", light: "#175a60", outside: "#0b3a3f",
+  line: "#ffb454", cream: "#fff6e6", creamShade: "#e9d6b8", ink: "#0b3337",
+  fill: "#ffce85", glass: "#5fa3a6", glassLight: "#a9d3d2", chrome: "#dfe9e8", chromeShade: "#9db7b8",
+};
+/** Tons do grão, em ABGR (ImageData little-endian): cristais, não uma massa chapada. */
+const SHADES = [0xffffffff, 0xfff4fbff, 0xffe2eef6, 0xffffffff];
+
+export class Renderer {
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly grainCanvas = document.createElement("canvas");
+  private readonly grainCtx: CanvasRenderingContext2D;
+  private readonly image: ImageData;
+  private readonly pixels: Uint32Array;
+  /** Tom fixo por célula, sorteado uma vez para não formar listras. */
+  private readonly shade = Uint32Array.from({ length: COLS * ROWS }, () => SHADES[(Math.random() * SHADES.length) | 0]);
+  /** Posição e escala do mundo dentro da tela, em px de CSS. */
+  scale = 1;
+  offsetX = 0;
+  offsetY = 0;
+  private dpr = 1;
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    this.ctx = canvas.getContext("2d")!;
+    this.grainCanvas.width = COLS;
+    this.grainCanvas.height = ROWS;
+    this.grainCtx = this.grainCanvas.getContext("2d")!;
+    this.image = this.grainCtx.createImageData(COLS, ROWS);
+    this.pixels = new Uint32Array(this.image.data.buffer);
+  }
+
+  resize(width: number, height: number, dpr: number) {
+    this.dpr = Math.min(dpr, 3);
+    this.canvas.width = Math.round(width * this.dpr);
+    this.canvas.height = Math.round(height * this.dpr);
+    this.scale = Math.min(width / WORLD_W, height / WORLD_H);
+    this.offsetX = (width - WORLD_W * this.scale) / 2;
+    // Encosta embaixo: a sobra vira espaço para os botões, e o açúcar cai até a borda.
+    this.offsetY = height - WORLD_H * this.scale;
+  }
+
+  toWorld(clientX: number, clientY: number): Point {
+    return { x: (clientX - this.offsetX) / this.scale, y: (clientY - this.offsetY) / this.scale };
+  }
+
+  /** `time` em segundos, só para animações. */
+  draw(world: World, time: number) {
+    const { ctx, scale, dpr } = this;
+    const w = this.canvas.width, h = this.canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = C.wall;
+    ctx.fillRect(0, 0, w, h);
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, this.offsetX * dpr, this.offsetY * dpr);
+
+    this.drawWindowLight();
+    ctx.fillStyle = C.creamShade;
+    for (const r of world.level.solids) ctx.fillRect(r.x, r.y, r.w, r.h);
+    this.drawStrokes(world);
+    this.drawGrains(world);
+    for (const e of world.level.emitters) this.drawPourer(e.x, e.y);
+    world.level.cups.forEach((c, i) => {
+      const { remaining, target } = world.cups[i];
+      this.drawCup(c.x, c.y, c.w, c.h, remaining, 1 - remaining / target, time);
+    });
+
+    // Em telas largas, o que passa das laterais do mundo não faz parte do jogo.
+    if (this.offsetX > 1) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = C.outside;
+      ctx.fillRect(0, 0, this.offsetX, h);
+      ctx.fillRect(w / dpr - this.offsetX, 0, this.offsetX, h);
+    }
+  }
+
+  /** Luz da janela na parede da cozinha. */
+  private drawWindowLight() {
+    const { ctx } = this;
+    ctx.fillStyle = C.light;
+    const lean = 70;
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 2; col++) {
+        const y0 = 40 + row * 168, y1 = y0 + 156;
+        const x = (y: number) => 70 + col * 122 + (y / WORLD_H) * lean;
+        ctx.beginPath();
+        ctx.moveTo(x(y0), y0 + col * 14);
+        ctx.lineTo(x(y0) + 110, y0 + col * 14 + 13);
+        ctx.lineTo(x(y1) + 110, y1 + col * 14 + 13);
+        ctx.lineTo(x(y1), y1 + col * 14);
+        ctx.fill();
+      }
+    }
+  }
+
+  private drawStrokes(world: World) {
+    const { ctx } = this;
+    ctx.strokeStyle = C.line;
+    ctx.lineWidth = LINE_WIDTH;
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (const s of world.strokes) {
+      for (const run of s.runs) {
+        ctx.moveTo(run[0].x, run[0].y);
+        ctx.lineTo(run[0].x, run[0].y);
+        for (let i = 1; i < run.length; i++) ctx.lineTo(run[i].x, run[i].y);
+      }
+    }
+    ctx.stroke();
+  }
+
+  private drawGrains(world: World) {
+    const { grains } = world;
+    for (let c = 0; c < grains.length; c++) {
+      this.pixels[c] = grains[c] ? this.shade[c] : 0;
+    }
+    this.grainCtx.putImageData(this.image, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
+    this.ctx.drawImage(this.grainCanvas, 0, 0, COLS * CELL, ROWS * CELL);
+  }
+
+  /** Açucareiro de balcão virado para baixo; (x, y) é a ponta do bico. */
+  private drawPourer(x: number, y: number) {
+    const { ctx } = this;
+    const shape = (pts: number[][], fill: string) => {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      pts.forEach(([a, b]) => ctx.lineTo(x + a, y + b));
+      ctx.fill();
+    };
+    // vidro
+    ctx.fillStyle = C.glass;
+    ctx.beginPath(); ctx.roundRect(x - 20, y - 60, 40, 40, [9, 9, 0, 0]); ctx.fill();
+    // açúcar dentro
+    ctx.fillStyle = C.cream;
+    ctx.beginPath(); ctx.roundRect(x - 16, y - 46, 32, 26, 2); ctx.fill();
+    ctx.fillStyle = C.glassLight;
+    ctx.beginPath(); ctx.roundRect(x - 15, y - 55, 4, 32, 2); ctx.fill();
+    // tampa e bico de metal
+    shape([[-22, -22], [22, -22], [17, -13], [-17, -13]], C.chrome);
+    shape([[4, -22], [22, -22], [17, -13], [4, -13]], C.chromeShade);
+    shape([[-8, -13], [8, -13], [5, 0], [-5, 0]], C.chrome);
+    shape([[1, -13], [8, -13], [5, 0], [1, 0]], C.chromeShade);
+  }
+
+  private drawCup(x: number, y: number, w: number, h: number, remaining: number, full: number, time: number) {
+    const { ctx } = this;
+    if (remaining === 0) this.drawSteam(x + w / 2, y - 8, time);
+    // alça
+    ctx.strokeStyle = C.creamShade;
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.ellipse(x + w, y + h * 0.46, 13, 14, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    // corpo
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, [2, 2, 14, 14]); ctx.clip();
+    ctx.fillStyle = C.cream; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = C.fill; ctx.fillRect(x, y + h * (1 - full), w, h * full);
+    ctx.fillStyle = "rgba(120, 70, 10, .16)"; ctx.fillRect(x + w - 11, y, 11, h);
+    ctx.restore();
+    // pires
+    ctx.fillStyle = C.creamShade;
+    ctx.beginPath(); ctx.roundRect(x - SAUCER_OUT, y + h, w + 2 * SAUCER_OUT, SAUCER_H, [1, 1, 5, 5]); ctx.fill();
+
+    ctx.fillStyle = C.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (remaining > 0) {
+      ctx.font = `27px ${FONT}`;
+      ctx.fillText(String(remaining), x + w / 2 - 2, y + h / 2 + 2);
+    } else {
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 6;
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2 - 14, y + h / 2 + 1);
+      ctx.lineTo(x + w / 2 - 4, y + h / 2 + 11);
+      ctx.lineTo(x + w / 2 + 12, y + h / 2 - 9);
+      ctx.stroke();
+    }
+  }
+
+  private drawSteam(x: number, y: number, time: number) {
+    const { ctx } = this;
+    ctx.strokeStyle = "rgba(255, 246, 230, .55)";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    for (const dx of [-13, 0, 13]) {
+      ctx.beginPath();
+      for (let i = 0; i <= 10; i++) ctx.lineTo(x + dx + Math.sin(i * 0.6 + time * 2.5 + dx) * 3, y - i * 2.8);
+      ctx.stroke();
+    }
+  }
+}
