@@ -1,0 +1,85 @@
+# Mecânicas
+
+Cada item indica a origem: **[orig]** vem dos jogos de referência; **[decisão]** é escolha nossa, revisável depois de jogar.
+
+## Ciclo de jogo
+
+1. O açúcar começa a cair de um bico. [orig]
+2. O jogador desenha linhas; elas viram sólidos na hora, com o açúcar caindo. [orig]
+3. O açúcar bate, escorre, acumula ou cai da tela.
+4. Grão que entra na caneca some e o contador diminui 1. [orig]
+5. Todas as canecas em 0: fase vencida. [orig]
+
+Não há derrota nas fases básicas: errou, desfaz ou reinicia.
+
+## Elementos
+
+| Elemento | Comportamento | Quando entra |
+|---|---|---|
+| Bico | Solta grãos brancos sem parar | MVP |
+| Linha | Sólida, permanente, sem limite de quantidade | MVP |
+| Caneca | Contador até 0 (padrão 100) | MVP |
+| Obstáculo fixo | Sólido que já vem na fase | Pós-MVP |
+| Filtro de cor | Grão que atravessa muda de cor | Pós-MVP |
+| Caneca colorida | Só conta grãos da sua cor | Pós-MVP |
+| Botão de gravidade | Inverte cima e baixo | Pós-MVP |
+| Tela contínua | O que cai embaixo volta por cima, na mesma coluna | Pós-MVP |
+| Teletransporte | Entra em um ponto, sai em outro | Pós-MVP |
+| Caneca exclusiva | Grão errado perde a fase | Pós-MVP |
+| Fase de apagar | Remove linhas em vez de desenhar | Pós-MVP |
+
+Todos vêm das referências. Regras que as fontes não esclarecem e que decidimos assim:
+
+- **Caneca cheia:** continua engolindo grãos, sem efeito. Evita que o excesso entupa a fase.
+- **Cor errada em caneca colorida:** é engolida sem contar.
+- **Linha desenhada sobre grãos:** o grão sobe para a célula livre mais próxima; se não houver, some.
+
+## Física do açúcar
+
+**Decisão:** grade de células, cada grão ocupa uma. Não usar motor de corpos rígidos (Matter.js, Box2D): são milhares de grãos iguais, sem rotação, e a grade resolve colisão com uma consulta.
+
+- Mundo lógico 360×640; célula de 2 unidades; grade de **180×320**.
+- Passo fixo de 60 Hz, independente da taxa da tela (há celulares de 90 e 120 Hz).
+- Duas camadas: sólidos (linhas e obstáculos) e grãos.
+- O grão anda uma célula por vez dentro do passo, então não atravessa linhas.
+
+A cada passo, de baixo para cima, cada grão tenta:
+
+1. Descer (acelera até 4 células por passo).
+2. Descer na diagonal, preferindo a direção em que já ia. Exige que a célula ao lado também esteja livre, senão vaza por linhas finas.
+3. **Rolar:** se está sobre um sólido, procura um degrau para baixo até `ALCANCE` células para cada lado e anda uma célula nessa direção.
+4. Ficar parado.
+
+### Por que a regra 3 é indispensável
+
+Testei o modelo num script descartável (Node, rampa de 120 células, 60 grãos/s, 20 s). Porcentagem de grãos que chegou ao fim:
+
+| Inclinação | Sem rolar | `ALCANCE` 3 | `ALCANCE` 6 | `ALCANCE` 12 |
+|---|---|---|---|---|
+| 5° | 0% | 0% | 0% | 7% |
+| 10° | 0% | 0% | 14% | 17% |
+| 15° | 0% | 0% | 28% | 28% |
+| 20° | 0% | 28% | 42% | 42% |
+| 30° | 0% | 56% | 84% | 84% |
+| 45° | 93% | 93% | 93% | 93% |
+
+O máximo prático é 93%, porque os últimos grãos ainda estavam caindo no fim do teste.
+
+- Sem rolar, o açúcar fica preso em qualquer rampa abaixo de 45°: o jogo não funcionaria.
+- **`ALCANCE` = 6** é o valor inicial. Rampas de cerca de 10° já escorrem e as quase planas seguram o açúcar.
+- Reproduz a referência: rampa íngreme escoa rápido, rampa rasa acumula.
+- Vazão com `ALCANCE` 6: cerca de 10 grãos/s a 10°, 20 a 15°, 30 a 20° e 57 a 30°. Por isso o bico deve começar em **30 grãos/s**: acima de 20° nada entope, e 100 grãos levam uns 4 s.
+- Custo: até 0,08 ms por passo com 3.200 grãos, **neste servidor**. A folga é grande diante dos 16 ms de um quadro, mas falta medir em celular.
+
+### Limites conhecidos do modelo
+
+- Acima de 45° a velocidade não aumenta mais com a inclinação.
+- O grão não guarda impulso horizontal: cai reto no fim da rampa, não salta. Avaliar ao jogar o MVP se isso incomoda.
+
+## Desenho com o dedo
+
+- Unir os pontos do toque com segmentos, para não deixar buracos em traços rápidos.
+- Espessura de 3 células (6 unidades).
+- Só o primeiro dedo desenha; toques extras são ignorados.
+- Cada traço, do toque ao soltar, é um item da pilha de desfazer.
+- Não desenhar sobre o bico, a caneca e os botões.
