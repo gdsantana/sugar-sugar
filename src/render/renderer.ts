@@ -1,15 +1,31 @@
+import { COLORS, type SugarColor } from "../levels/colors";
+import type { Cup, Filter } from "../levels/types";
 import { CELL, COLS, LINE_WIDTH, ROWS, SAUCER_H, SAUCER_OUT, WORLD_H, WORLD_W } from "../sim/constants";
-import type { Point, World } from "../sim/world";
+import type { CupState, Point, World } from "../sim/world";
 
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
 const C = {
   wall: "#0f4a50", light: "#175a60", outside: "#0b3a3f",
   wood: "#c26a4a", woodLight: "#e08c69", woodShade: "#96492f",
   line: "#ffb454", cream: "#fff6e6", creamShade: "#e9d6b8", ink: "#0b3337",
-  fill: "#ffce85", glass: "#5fa3a6", glassLight: "#a9d3d2", chrome: "#dfe9e8", chromeShade: "#9db7b8",
+  glass: "#5fa3a6", glassLight: "#a9d3d2", chrome: "#dfe9e8", chromeShade: "#9db7b8",
 };
-/** Tons do grão, em ABGR (ImageData little-endian): cristais, não uma massa chapada. */
-const SHADES = [0xffffffff, 0xfff4fbff, 0xffe2eef6, 0xffffffff];
+interface Paint { cup: string; shade: string; fill: string; grains: string[] }
+/** Cada cor tem também um símbolo (drawSymbol), para não depender só do matiz. */
+const PAINT: Record<SugarColor, Paint> = {
+  branco: { cup: C.cream, shade: C.creamShade, fill: "#ffce85", grains: ["#ffffff", "#fffbf4", "#f6eee2", "#ffffff"] },
+  morango: { cup: "#ff9db4", shade: "#e27a95", fill: "#f4557c", grains: ["#ff7d9c", "#ff96b0", "#ff6a8d", "#ffa9bf"] },
+  limao: { cup: "#cdee72", shade: "#a5cb45", fill: "#97cc1f", grains: ["#bdea45", "#cdf26a", "#aede2f", "#d9f78a"] },
+  mirtilo: { cup: "#a3c8ff", shade: "#7ba5e6", fill: "#5b93f0", grains: ["#7db2ff", "#96c2ff", "#6ba5fb", "#b0d1ff"] },
+};
+const VARIANTS = 4;
+/** Cor de cada tom, em ABGR (ImageData little-endian): cristais, não uma massa chapada. */
+const SHADES = Uint32Array.from(COLORS.flatMap((c) => PAINT[c].grains), (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+});
+/** Por quantos passos a caneca acusa açúcar da cor errada. */
+const WRONG_STEPS = 12;
 
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -18,7 +34,7 @@ export class Renderer {
   private readonly image: ImageData;
   private readonly pixels: Uint32Array;
   /** Tom fixo por célula, sorteado uma vez para não formar listras. */
-  private readonly shade = Uint32Array.from({ length: COLS * ROWS }, () => SHADES[(Math.random() * SHADES.length) | 0]);
+  private readonly shade = Uint8Array.from({ length: COLS * ROWS }, () => Math.random() * VARIANTS);
   /** Posição e escala do mundo dentro da tela, em px de CSS. */
   scale = 1;
   offsetX = 0;
@@ -64,12 +80,10 @@ export class Renderer {
     this.drawWindowLight();
     this.drawSolids(world);
     this.drawStrokes(world);
+    for (const f of world.level.filters ?? []) this.drawFilter(f);
     this.drawGrains(world);
     for (const e of world.level.emitters) this.drawPourer(e.x, e.y);
-    world.level.cups.forEach((c, i) => {
-      const { remaining, target } = world.cups[i];
-      this.drawCup(c.x, c.y, c.w, c.h, remaining, 1 - remaining / target, time);
-    });
+    world.level.cups.forEach((c, i) => this.drawCup(c, world.cups[i], world.tick, time));
 
     // Em telas largas, o que passa das laterais do mundo não faz parte do jogo.
     if (this.offsetX > 1) {
@@ -133,7 +147,7 @@ export class Renderer {
   private drawGrains(world: World) {
     const { grains } = world;
     for (let c = 0; c < grains.length; c++) {
-      this.pixels[c] = grains[c] ? this.shade[c] : 0;
+      this.pixels[c] = grains[c] ? SHADES[(grains[c] - 1) * VARIANTS + this.shade[c]] : 0;
     }
     this.grainCtx.putImageData(this.image, 0, 0);
     this.ctx.imageSmoothingEnabled = false;
@@ -164,30 +178,65 @@ export class Renderer {
     shape([[1, -13], [8, -13], [5, 0], [1, 0]], C.chromeShade);
   }
 
-  private drawCup(x: number, y: number, w: number, h: number, remaining: number, full: number, time: number) {
+  /** Faixa de calda translúcida: o açúcar passa e sai tingido. */
+  private drawFilter({ x, y, w, h, color }: Filter) {
     const { ctx } = this;
+    const p = PAINT[color];
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = p.fill;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = p.cup;
+    ctx.fillRect(x, y, w, 2);
+    ctx.fillRect(x, y + h - 2, w, 2);
+    for (let sx = x + 10; sx <= x + w - 8; sx += 20) this.drawSymbol(color, sx, y + h / 2, 3.2, p.cup);
+  }
+
+  private drawSymbol(color: SugarColor, x: number, y: number, r: number, fill: string) {
+    if (color === "branco") return;
+    const { ctx } = this;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    if (color === "morango") ctx.arc(x, y, r, 0, Math.PI * 2);
+    else if (color === "limao") { ctx.moveTo(x, y - r * 1.15); ctx.lineTo(x + r * 1.15, y + r * 0.9); ctx.lineTo(x - r * 1.15, y + r * 0.9); }
+    else ctx.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+    ctx.fill();
+  }
+
+  private drawCup(cup: Cup, state: CupState, tick: number, time: number) {
+    const { ctx } = this;
+    const { x, y, w, h, color = "branco" } = cup;
+    const { remaining, target, wrongAt } = state;
+    const full = 1 - remaining / target;
+    const paint = PAINT[color];
+    const wrong = remaining > 0 && wrongAt >= 0 && tick - wrongAt < WRONG_STEPS;
     if (remaining === 0) this.drawSteam(x + w / 2, y - 8, time);
     // alça
-    ctx.strokeStyle = C.creamShade;
+    ctx.strokeStyle = paint.shade;
     ctx.lineWidth = 7;
     ctx.beginPath(); ctx.ellipse(x + w, y + h * 0.46, 13, 14, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
     // corpo
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x, y, w, h, [2, 2, 14, 14]); ctx.clip();
-    ctx.fillStyle = C.cream; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = C.fill; ctx.fillRect(x, y + h * (1 - full), w, h * full);
+    ctx.fillStyle = paint.cup; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = paint.fill; ctx.fillRect(x, y + h * (1 - full), w, h * full);
     ctx.fillStyle = "rgba(120, 70, 10, .16)"; ctx.fillRect(x + w - 11, y, 11, h);
     ctx.restore();
     // pires
-    ctx.fillStyle = C.creamShade;
+    ctx.fillStyle = paint.shade;
     ctx.beginPath(); ctx.roundRect(x - SAUCER_OUT, y + h, w + 2 * SAUCER_OUT, SAUCER_H, [1, 1, 5, 5]); ctx.fill();
 
     ctx.fillStyle = C.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     if (remaining > 0) {
+      // Com símbolo em cima, o número desce um pouco.
+      const down = color === "branco" ? 2 : 9;
+      this.drawSymbol(color, x + w / 2 - 2, y + 11, 5, C.ink);
+      ctx.fillStyle = C.ink;
       ctx.font = `27px ${FONT}`;
-      ctx.fillText(String(remaining), x + w / 2 - 2, y + h / 2 + 2);
+      ctx.fillText(String(remaining), x + w / 2 - 2, y + h / 2 + down);
+      if (wrong) this.drawWrong(x + w / 2, y - 16);
     } else {
       ctx.strokeStyle = C.ink;
       ctx.lineWidth = 6;
@@ -198,6 +247,20 @@ export class Renderer {
       ctx.lineTo(x + w / 2 + 12, y + h / 2 - 9);
       ctx.stroke();
     }
+  }
+
+  /** Aviso de açúcar da cor errada. */
+  private drawWrong(x: number, y: number) {
+    const { ctx } = this;
+    ctx.fillStyle = "#d7263d";
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4);
+    ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4);
+    ctx.stroke();
   }
 
   private drawSteam(x: number, y: number, time: number) {

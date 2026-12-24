@@ -21,8 +21,8 @@ Não há derrota nas fases básicas: errou, desfaz ou reinicia.
 | Caneca | Contador até 0 (padrão 100) | MVP |
 | Obstáculo fixo | Sólido que já vem na fase | Feito (fase 3) |
 | Várias canecas e bicos | A fase termina quando todas chegam a 0 | Feito (fase 3) |
-| Filtro de cor | Grão que atravessa muda de cor | Pós-MVP |
-| Caneca colorida | Só conta grãos da sua cor | Pós-MVP |
+| Filtro de cor | Grão que atravessa muda de cor | Feito (fase 4) |
+| Caneca colorida | Só conta grãos da sua cor | Feito (fase 4) |
 | Botão de gravidade | Inverte cima e baixo | Pós-MVP |
 | Tela contínua | O que cai embaixo volta por cima, na mesma coluna | Pós-MVP |
 | Teletransporte | Entra em um ponto, sai em outro | Pós-MVP |
@@ -33,8 +33,22 @@ Todos vêm das referências. Regras que as fontes não esclarecem e que decidimo
 
 - **Pires:** é sólido; o açúcar que cai nele escorre para fora.
 - **Caneca cheia:** continua engolindo grãos, sem efeito. Evita que o excesso entupa a fase.
-- **Cor errada em caneca colorida:** é engolida sem contar.
+- **Cor errada:** é engolida sem contar, e um ✕ vermelho aparece sobre a caneca. Não há punição.
+- **Caneca branca:** só conta açúcar branco, como qualquer outra cor.
+- **Vários filtros no caminho:** vale o último. As cores não se misturam.
+- **Linha sobre filtro:** permitida; o açúcar que escorre por ela também é tingido.
 - **Linha desenhada sobre grãos:** o grão sobe para a célula livre mais próxima; se não houver, some.
+
+## Cores
+
+| Nome no código | Na tela | Símbolo |
+|---|---|---|
+| `branco` | branco | nenhum |
+| `morango` | rosa | círculo |
+| `limao` | verde | triângulo |
+| `mirtilo` | azul | quadrado |
+
+O símbolo aparece no filtro e na caneca, para quem não distingue bem as cores. Definidas em `src/levels/colors.ts` (regras) e `src/render/renderer.ts` (tons).
 
 ## Física do açúcar
 

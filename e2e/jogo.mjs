@@ -49,6 +49,7 @@ async function controls(width, height) {
   const undo = page.locator("#undo");
   await page.waitForTimeout(1200);
   await shot("inicio");
+  assert((await page.locator("h1").boundingBox()).height < 50, "título e estrelas numa linha só");
   assert(await undo.isDisabled(), "desfazer começa desligado");
   await swipe([[20, 300], [180, 320]]);
   assert(await undo.isEnabled(), "desfazer liga depois da linha");
@@ -68,6 +69,9 @@ async function controls(width, height) {
     const r = await b.boundingBox();
     assert(r.width >= 44 && r.height >= 44 && r.x >= 0 && r.x + r.width <= width, "alvo de toque inteiro e grande");
   }
+  await page.locator("#levels").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  const close = await page.locator("#close").boundingBox();
+  assert(close.y >= 0 && close.y < 60, "fechar continua visível com o menu rolado");
   await page.locator("#close").tap();
   assert(await page.locator("#levels").isHidden(), "fechar volta ao jogo");
   assert.deepEqual(errors, []);
@@ -82,8 +86,13 @@ async function play(width, height, first, last) {
   await page.locator(`[data-id="${first}"]`).tap();
   for (let id = first; id <= last; id++) {
     assert.equal(await level(page), `Level ${id}`);
-    for (const path of solutions[id]) await swipe(path);
-    await page.waitForTimeout(2500);
+    let full = 0;
+    for (const step of solutions[id]) {
+      if (typeof step !== "number") { await swipe(step); continue; }
+      await page.waitForFunction((n) => Number(document.getElementById("game").dataset.full) > n, full++, { timeout: 20000 });
+      for (let i = 0; i < step; i++) await page.locator("#undo").tap();
+    }
+    await page.waitForTimeout(2300);
     await shot(`level${id}`);
     await page.locator("#win").waitFor({ state: "visible", timeout: 30000 });
     await page.waitForTimeout(400);
@@ -119,7 +128,8 @@ const jobs = process.argv[2] === "desempenho"
   ? [measure()]
   : [
       controls(360, 560), controls(390, 844),
-      play(360, 640, 1, 3), play(412, 915, 4, 5), play(360, 560, 6, 7), play(390, 844, LAST, LAST),
+      play(360, 640, 1, 3), play(412, 915, 4, 5), play(360, 560, 6, 8), play(390, 844, 9, 11),
+      play(360, 640, 12, 13), play(390, 844, 14, 15), play(412, 915, LAST, LAST),
     ];
 try { for (const r of await Promise.all(jobs)) console.log(`ok: ${r}`); }
 finally { await browser.close(); }

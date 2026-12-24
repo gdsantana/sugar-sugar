@@ -31,7 +31,7 @@ body > header {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 6px);
   left: 50%;
-  width: min(100%, var(--stage-w, 100%));
+  width: min(100%, max(var(--stage-w, 100%), 360px));
   translate: -50% 0;
   display: flex;
   align-items: center;
@@ -39,7 +39,7 @@ body > header {
   padding: 0 12px;
   pointer-events: none;
 }
-h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; font-size: 22px; line-height: 1.05; font-weight: 400; }
+h1 { flex: 1; white-space: nowrap; min-width: 0; margin: 0 0 0 4px; font-size: 22px; line-height: 1.05; font-weight: 400; }
 h1 small { display: block; font-size: 14px; line-height: 1.2; color: #b9d8d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
@@ -59,7 +59,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 .stars { display: inline-flex; gap: 1px; vertical-align: -2px; }
 .stars svg { width: 1em; height: 1em; stroke: none; fill: currentColor; opacity: .28; transition: opacity .25s; }
 .stars svg.on { fill: var(--star, var(--caramel)); opacity: 1; }
-#stars { font-size: 17px; margin-left: 4px; }
+#stars { font-size: 16px; margin-left: 2px; }
 
 #hint {
   position: absolute;
@@ -110,16 +110,17 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 #levels > div {
   max-width: 420px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 24px);
 }
-#levels header { display: flex; align-items: center; min-height: 46px; padding-left: 8px; }
-#levels h2 { flex: 1; margin: 0; font-size: 26px; font-weight: 400; }
-#levels ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+#levels header { position: sticky; top: 0; z-index: 1; background: #0b3a3f; display: flex; align-items: center; min-height: 46px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px 8px; }
+#levels h2 { flex: 1; white-space: nowrap; margin: 0; font-size: 26px; font-weight: 400; }
+#levels ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 #levels li button { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 10px 2px 8px; border-radius: 18px; background: none; }
 #levels li button:active { background: #14494f; }
 #levels li button[aria-current] { background: #1c656b; }
 #levels li button > svg { width: 74px; margin-bottom: 6px; stroke: none; }
 #levels li text { font-size: 25px; fill: var(--ink); text-anchor: middle; }
+#total .stars { align-items: center; gap: 4px; }
 #total { margin-right: 14px; font-size: 17px; color: var(--caramel); }
 #levels li .stars { margin-top: 3px; font-size: 17px; }
 #levels li b { font-weight: 400; font-size: 15px; line-height: 1.15; }

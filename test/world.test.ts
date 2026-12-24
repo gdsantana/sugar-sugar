@@ -19,7 +19,7 @@ const solve = (w: World, seconds = 30) => {
 };
 const reference: [number, number][] = [[80, 290], [262, 470]];
 const grainsBelow = (w: World, y: number) =>
-  w.grains.subarray(Math.floor(y / CELL) * COLS).reduce((a, g) => a + g, 0);
+  w.grains.subarray(Math.floor(y / CELL) * COLS).reduce((a, g) => a + (g ? 1 : 0), 0);
 
 describe("level 1", () => {
   it("não enche a caneca se nada for desenhado", () => {
@@ -79,7 +79,7 @@ describe("física", () => {
     run(w, 3);
     line(w, [70, 250], [130, 250]); // por cima do açúcar caindo
     run(w, 3);
-    expect(w.grains.reduce((a, g) => a + g, 0)).toBe(w.grainCount);
+    expect(w.grains.reduce((a, g) => a + (g ? 1 : 0), 0)).toBe(w.grainCount);
     expect(w.grains.some((g, c) => g > 0 && w.solid[c] > 0)).toBe(false);
   });
 });
@@ -134,7 +134,7 @@ it("açúcar que cai no pires escorre para fora", () => {
   run(w, 10);
   expect(w.cups[0].remaining).toBe(100);
   const row = (500 + 56) / CELL - 1;
-  expect(w.grains.subarray((row - 12) * COLS, row * COLS).reduce((a, g) => a + g, 0)).toBeLessThan(40);
+  expect(w.grains.subarray((row - 12) * COLS, row * COLS).reduce((a, g) => a + (g ? 1 : 0), 0)).toBeLessThan(40);
 });
 
 it("aguenta 3 mil grãos com folga", () => {

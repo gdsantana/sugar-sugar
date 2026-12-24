@@ -12,6 +12,14 @@ Definidas como dados em `src/levels/index.ts`. Todas são desenho próprio.
 | 6 | Duas canecas | Dividir o açúcar | 0% | 70% | 43% | 1 |
 | 7 | Alto e baixo | Dividir em alturas diferentes, com obstáculo | 0% | 53% | 35% | 1 |
 | 8 | Três cafés | Tudo junto, com dois bicos | 0% | 48% | 50% | 5 |
+| 9 | Morango | Tingir no filtro (fase de respiro) | 2% | 100% | 100% | 1 |
+| 10 | Branco e rosa | Tingir só metade do açúcar | 0% | 70% | 43% | 1 |
+| 11 | Desvio | Desviar o branco do filtro | 0% | 60% | 23% | 2 |
+| 12 | Rosa e verde | Dois filtros, com volta por baixo da prateleira | 0% | 85% | 33% | 3 |
+| 13 | Vale a última cor | Filtros empilhados | 0% | 70% | 20% | 2 |
+| 14 | Trocados | Caminhos que se cruzam: encher uma, desfazer, encher a outra | 0% | 75% | 58% | 2 |
+| 15 | Três destinos | Branco, rosa e verde, com obstáculo | 0% | 98% | 80% | 3 |
+| 16 | Três sabores | Três cores, todas fora de lugar | 0% | 100% | 100% | 5 |
 
 ## Como a dificuldade foi medida
 
@@ -23,7 +31,9 @@ Definidas como dados em `src/levels/index.ts`. Todas são desenho próprio.
 
 São indicadores, não a dificuldade percebida: as amostras são pequenas e medem só uma solução por fase. As fases 6 e 7 ficam bem mais fáceis enchendo uma caneca por vez e desfazendo a linha. A avaliação que vale é a de pessoas jogando.
 
-A ordem veio dessa medição. "Duas canecas" era a quarta e desceu para sexta.
+Da 9 à 13 cresce a precisão exigida. Da 14 à 16 a mira importa pouco e o desafio é planejar a ordem, o que esta medição não capta: a posição delas no fim é julgamento nosso, a confirmar com jogadores.
+
+A ordem das 8 primeiras veio dessa medição. "Duas canecas" era a quarta e desceu para sexta.
 
 ## Decisões
 
@@ -52,5 +62,6 @@ Cada fase tem uma meta de linhas, `par`:
 1. Acrescente em `src/levels/index.ts`, com `id` na sequência e a meta `par`. Mundo de 360×640.
 2. Canecas a pelo menos 24 unidades das bordas; bico com `y` ≥ 120, para não ficar sob os botões em telas baixas.
 3. Ponha uma solução em `test/solutions.ts`.
+   Um número N na lista espera mais uma caneca encher e desfaz as últimas N linhas.
 4. `npm test` confere que a solução vence com 5 sementes e que nenhuma caneca recebe açúcar sem desenho.
 5. Meça a dificuldade e atualize a tabela acima.

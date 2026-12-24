@@ -1,3 +1,4 @@
+import { grainOf } from "../levels/colors";
 import type { Level, Rect } from "../levels/types";
 import {
   ACCEL, CELL, COLS, CUP_WALL, LINE_CELLS, MAX_SPEED, MIN_STROKE, ROLL_REACH, ROWS,
@@ -14,7 +15,15 @@ export interface Stroke {
   length: number;
 }
 
-export interface CupState { cell: Rect; remaining: number; target: number }
+export interface CupState {
+  cell: Rect;
+  remaining: number;
+  target: number;
+  /** Valor do grão que conta. */
+  accepts: number;
+  /** Passo em que caiu o último grão da cor errada; -1 se nunca. */
+  wrongAt: number;
+}
 
 const toCells = (r: Rect): Rect => ({
   x: Math.round(r.x / CELL), y: Math.round(r.y / CELL),
@@ -29,10 +38,12 @@ const inside = (r: Rect, x: number, y: number) =>
  * mesma semente e mesmos comandos nos mesmos passos dão o mesmo resultado.
  */
 export class World {
-  /** 0 = vazio; 1 = grão branco. */
+  /** 0 = vazio; senão, a cor do grão (ver `grainOf`). */
   readonly grains = new Uint8Array(COLS * ROWS);
   /** Quantos sólidos cobrem a célula. É contagem porque linhas se cruzam e podem ser desfeitas. */
   readonly solid = new Uint16Array(COLS * ROWS);
+  /** Cor que o filtro dá ao grão que entra na célula; 0 = sem filtro. */
+  private readonly tint = new Uint8Array(COLS * ROWS);
   readonly strokes: Stroke[] = [];
   readonly cups: CupState[];
   grainCount = 0;
@@ -48,7 +59,7 @@ export class World {
   /** Grãos por linha da grade, para pular linhas vazias. */
   private readonly rowCount = new Uint16Array(ROWS);
   private readonly pending: number[];
-  private tick = 0;
+  tick = 0;
   private seed: number;
   private current: Stroke | null = null;
   private last: Point | null = null;
@@ -56,12 +67,16 @@ export class World {
   constructor(readonly level: Level, seed = 1) {
     this.seed = seed >>> 0;
     this.pending = level.emitters.map(() => 0);
-    this.cups = level.cups.map((c) => ({ cell: toCells(c), remaining: c.target, target: c.target }));
+    this.cups = level.cups.map((c) => ({ cell: toCells(c), remaining: c.target, target: c.target, accepts: grainOf(c.color), wrongAt: -1 }));
     this.noDraw = [
       ...level.cups.map(({ x, y, w, h }) => ({ x: x - SAUCER_OUT, y: y - 4, w: w + 2 * SAUCER_OUT, h: h + SAUCER_H + 8 })),
       ...level.emitters.map(({ x, y }) => ({ x: x - 24, y: y - 60, w: 48, h: 66 })),
     ];
     for (const r of level.solids) this.fill(toCells(r));
+    for (const f of level.filters ?? []) {
+      const r = toCells(f);
+      for (let y = r.y; y < r.y + r.h; y++) this.tint.fill(grainOf(f.color), y * COLS + r.x, y * COLS + r.x + r.w);
+    }
     for (const { x, y, w, h } of level.cups) {
       this.fill(toCells({ x: x - SAUCER_OUT, y: y + h, w: w + 2 * SAUCER_OUT, h: SAUCER_H }));
     }
@@ -220,8 +235,10 @@ export class World {
     for (const cup of this.cups) {
       const r = cup.cell;
       if (x >= r.x + CUP_WALL && x < r.x + r.w - CUP_WALL && y >= r.y + CUP_WALL && y < r.y + r.h) {
+        const right = this.grains[c] === cup.accepts;
         this.remove(c);
-        if (cup.remaining > 0) cup.remaining--;
+        if (!right) cup.wrongAt = this.tick;
+        else if (cup.remaining > 0) cup.remaining--;
         return true;
       }
     }
@@ -248,7 +265,7 @@ export class World {
   private free(c: number) { return this.grains[c] === 0 && this.solid[c] === 0; }
 
   private move(from: number, to: number) {
-    this.grains[to] = this.grains[from];
+    this.grains[to] = this.tint[to] || this.grains[from];
     this.speed[to] = this.speed[from];
     this.dir[to] = this.dir[from];
     this.stamp[to] = this.stamp[from];

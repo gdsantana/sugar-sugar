@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { levels } from "../src/levels";
 import { WORLD_H, WORLD_W } from "../src/sim/constants";
 import { World } from "../src/sim/world";
-import { draw, play } from "./helpers";
-import { solutions, type Path } from "./solutions";
+import { play } from "./helpers";
+import { solutions, type Step } from "./solutions";
 
 it("fases são numeradas em sequência", () => {
   expect(levels.map((l) => l.id)).toEqual(levels.map((_, i) => i + 1));
@@ -15,7 +15,7 @@ describe.each(levels)("fase $id: $name", (level) => {
   });
 
   it("a solução cumpre a meta de linhas", () => {
-    expect(solutions[level.id].length).toBeLessThanOrEqual(level.par);
+    expect(solutions[level.id].filter((s) => typeof s !== "number").length).toBeLessThanOrEqual(level.par);
   });
 
   it("não se resolve sozinha: nenhuma caneca recebe açúcar sem desenho", () => {
@@ -34,18 +34,11 @@ describe.each(levels)("fase $id: $name", (level) => {
 });
 
 it("canecas podem ser enchidas uma de cada vez, com desfazer", () => {
-  const oneByOne: Record<number, Path[]> = {
-    6: [[[200, 290], [70, 430]], [[160, 290], [292, 430]]],
-    7: [[[150, 145], [290, 238]], [[210, 200], [52, 330]]],
+  const oneByOne: Record<number, Step[]> = {
+    6: [[[200, 290], [70, 430]], 1, [[160, 290], [292, 430]]],
+    7: [[[150, 145], [290, 238]], 1, [[210, 200], [52, 330]]],
   };
-  for (const [id, paths] of Object.entries(oneByOne)) {
-    const w = new World(levels[Number(id) - 1], 1);
-    for (const path of paths) {
-      const before = w.cups.filter((c) => c.remaining === 0).length;
-      draw(w, path);
-      for (let i = 0; i < 20 * 60 && w.cups.filter((c) => c.remaining === 0).length === before; i++) w.step();
-      w.undo();
-    }
-    expect(w.won, `fase ${id}`).toBe(true);
+  for (const [id, steps] of Object.entries(oneByOne)) {
+    expect(play(levels[Number(id) - 1], steps), `fase ${id}`).toBeGreaterThan(0);
   }
 });

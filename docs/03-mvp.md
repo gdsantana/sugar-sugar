@@ -73,7 +73,7 @@ Falta verificar em aparelhos reais:
 1. ✅ Pesquisa e mecânicas
 2. ✅ MVP com o level 1 (falta a avaliação em celular)
 3. ✅ Várias canecas, obstáculos, 8 fases, seleção de fases e progresso salvo ([detalhes](04-fases.md))
-4. Filtros e canecas coloridas (o coração do jogo)
+4. ✅ Filtros, canecas coloridas, estrelas e 16 fases
 5. Gravidade, tela contínua, teletransporte
 6. Som, visual final, botão 2x, nome definitivo, PWA
 7. Pacote de Natal e fases de apagar

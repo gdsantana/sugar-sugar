@@ -18,9 +18,11 @@ const fps = $("fps");
 
 const renderer = new Renderer(canvas);
 const progress = new Progress();
+const star = (on: boolean) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"${on ? ' class="on"' : ""}><path d="M12 1.8l3.1 6.7 7.3.9-5.4 5 1.4 7.2L12 18l-6.4 3.6 1.4-7.2-5.4-5 7.3-.9z"/></svg>`;
 const starRow = (n: number) =>
   `<span class="stars" role="img" aria-label="${n} de ${MAX_STARS} estrelas">${Array.from({ length: MAX_STARS }, (_, i) =>
-    `<svg viewBox="0 0 24 24"${i < n ? ' class="on"' : ""}><path d="M12 1.8l3.1 6.7 7.3.9-5.4 5 1.4 7.2L12 18l-6.4 3.6 1.4-7.2-5.4-5 7.3-.9z"/></svg>`).join("")}</span>`;
+    star(i < n)).join("")}</span>`;
 const nextOf = (l: Level): Level | undefined => levels[levels.indexOf(l) + 1];
 
 let level = levels.find((l) => !progress.stars(l.id)) ?? levels[0];
@@ -73,7 +75,8 @@ function showWin() {
 function showMenu() {
   world.endStroke();
   const total = levels.reduce((sum, l) => sum + progress.stars(l.id), 0);
-  $("total").textContent = `${total} de ${levels.length * MAX_STARS} estrelas`;
+  const max = levels.length * MAX_STARS;
+  $("total").innerHTML = `<span class="stars" role="img" aria-label="${total} de ${max} estrelas">${total}/${max} ${star(true)}</span>`;
   $("list").innerHTML = levels.map((l) => {
     const stars = progress.stars(l.id);
     const done = stars > 0;
@@ -152,6 +155,8 @@ function frame(now: number) {
   }
   if (wonAt !== null && win.hidden && menu.hidden && now - wonAt > 700) showWin();
   renderer.draw(world, now / 1000);
+  // Para o teste de tela saber quando uma caneca encheu.
+  canvas.dataset.full = String(world.cups.filter((c) => c.remaining === 0).length);
 
   // Medidor para testar em celular de verdade: abrir com #fps no fim do endereço.
   frames++;
