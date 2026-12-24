@@ -14,6 +14,8 @@ export interface Cup extends Rect { target: number }
 export interface Level {
   id: number;
   name: string;
+  /** Linhas para ganhar 3 estrelas. */
+  par: number;
   emitters: Emitter[];
   cups: Cup[];
   solids: Rect[];

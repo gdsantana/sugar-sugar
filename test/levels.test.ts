@@ -14,6 +14,10 @@ describe.each(levels)("fase $id: $name", (level) => {
     for (let seed = 1; seed <= 5; seed++) expect(play(level, solutions[level.id], seed), `semente ${seed}`).toBeGreaterThan(0);
   });
 
+  it("a solução cumpre a meta de linhas", () => {
+    expect(solutions[level.id].length).toBeLessThanOrEqual(level.par);
+  });
+
   it("não se resolve sozinha: nenhuma caneca recebe açúcar sem desenho", () => {
     const w = new World(level, 1);
     for (let i = 0; i < 60 * 60; i++) w.step();

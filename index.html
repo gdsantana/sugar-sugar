@@ -13,7 +13,7 @@
   <button id="menu" type="button" aria-label="Escolher level">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/></svg>
   </button>
-  <h1><span id="level">Level 1</span><small id="name"></small></h1>
+  <h1><span id="level">Level 1</span> <span id="stars"></span><small id="name"></small></h1>
   <button id="undo" type="button" aria-label="Desfazer última linha" disabled>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5 5 0 0 1 0 10h-3"/></svg>
   </button>
@@ -25,6 +25,7 @@
 <output id="fps" hidden></output>
 <section id="win" role="dialog" aria-labelledby="win-title" hidden>
   <h2 id="win-title">Adoçou!</h2>
+  <div id="win-stars"></div>
   <p id="win-text"></p>
   <button id="next" type="button"></button>
   <button id="again" type="button">Jogar de novo</button>
@@ -33,6 +34,7 @@
   <div>
     <header>
       <h2 id="levels-title">Escolha o level</h2>
+      <span id="total"></span>
       <button id="close" type="button" aria-label="Voltar ao jogo">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>

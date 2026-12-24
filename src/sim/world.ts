@@ -36,6 +36,8 @@ export class World {
   readonly strokes: Stroke[] = [];
   readonly cups: CupState[];
   grainCount = 0;
+  /** Linhas feitas nesta tentativa, inclusive as desfeitas. Toques acidentais não contam. */
+  drawn = 0;
   /** Zonas onde não se desenha, em unidades. */
   readonly noDraw: Rect[];
 
@@ -100,7 +102,7 @@ export class World {
     if (s && (s.length < MIN_STROKE || s.cells.size === 0)) {
       this.strokes.splice(this.strokes.indexOf(s), 1);
       this.clear(s);
-    }
+    } else if (s) this.drawn++;
   }
 
   undo() {

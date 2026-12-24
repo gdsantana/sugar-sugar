@@ -103,6 +103,15 @@ describe("desenho", () => {
     expect(w.solid).toEqual(before);
   });
 
+  it("conta linhas desfeitas, mas não toques acidentais", () => {
+    const w = new World(level01);
+    line(w, [50, 300], [200, 300]);
+    w.undo();
+    line(w, [100, 300], [102, 301]);
+    line(w, [50, 300], [200, 300]);
+    expect(w.drawn).toBe(2);
+  });
+
   it("não desenha sobre a caneca e parte a linha ali", () => {
     const w = new World(level01);
     const before = w.solid.slice();

@@ -57,7 +57,9 @@ async function controls(width, height) {
   await swipe([[200, 200], [200, 600]]); // arrasto para baixo: não pode rolar nem recarregar
   assert.equal(await page.evaluate(() => scrollY + visualViewport.offsetTop), 0, "página não rola");
   assert(await undo.isEnabled(), "página não recarregou");
+  assert.equal(await page.locator("#stars .on").count(), 2, "linha desfeita também conta");
   await page.locator("#restart").tap();
+  assert.equal(await page.locator("#stars .on").count(), 3, "reiniciar devolve as estrelas");
   assert(await undo.isDisabled(), "reiniciar limpa as linhas");
   await page.locator("#menu").tap();
   await page.waitForTimeout(100);
@@ -94,7 +96,7 @@ async function play(width, height, first, last) {
   await page.reload();
   assert.equal(await level(page), first === 1 ? `Level ${last + 1}` : "Level 1", "volta na primeira fase não vencida");
   await page.locator("#menu").tap();
-  assert.equal(await page.locator('#list [aria-label$="concluído"]').count(), last - first + 1, "progresso salvo");
+  assert.equal(await page.locator('#list [aria-label*="concluído com 3"]').count(), last - first + 1, "progresso salvo");
   await shot("menu-progresso");
   assert.deepEqual(errors, []);
   await ctx.close();

@@ -6,6 +6,7 @@ import { Progress } from "./progress";
 import { Renderer } from "./render/renderer";
 import { STEPS_PER_SECOND, WORLD_W } from "./sim/constants";
 import { World } from "./sim/world";
+import { MAX_STARS, starsFor } from "./stars";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("game");
@@ -17,16 +18,24 @@ const fps = $("fps");
 
 const renderer = new Renderer(canvas);
 const progress = new Progress();
+const starRow = (n: number) =>
+  `<span class="stars" role="img" aria-label="${n} de ${MAX_STARS} estrelas">${Array.from({ length: MAX_STARS }, (_, i) =>
+    `<svg viewBox="0 0 24 24"${i < n ? ' class="on"' : ""}><path d="M12 1.8l3.1 6.7 7.3.9-5.4 5 1.4 7.2L12 18l-6.4 3.6 1.4-7.2-5.4-5 7.3-.9z"/></svg>`).join("")}</span>`;
 const nextOf = (l: Level): Level | undefined => levels[levels.indexOf(l) + 1];
 
-let level = levels.find((l) => !progress.has(l.id)) ?? levels[0];
+let level = levels.find((l) => !progress.stars(l.id)) ?? levels[0];
 let world: World;
 /** Instante da vitória, em ms; o aviso espera um pouco para se ver a caneca encher. */
 let wonAt: number | null = null;
+/** Estrelas mostradas no topo, para só redesenhar quando mudam. */
+let shown = -1;
 
 const refresh = () => {
   undo.disabled = world.strokes.length === 0;
   hint.classList.toggle("gone", world.strokes.length > 0);
+  // Quantas estrelas ainda dá para ganhar nesta tentativa.
+  const n = starsFor(world.drawn, level.par);
+  if (n !== shown) $("stars").innerHTML = starRow((shown = n));
 };
 
 function placeHint() {
@@ -49,11 +58,13 @@ function start(chosen = level) {
 }
 
 function showWin() {
-  const n = world.strokes.length;
   const next = nextOf(level);
-  $("win-text").textContent = next
-    ? `Você usou ${n} ${n === 1 ? "linha" : "linhas"}.`
-    : "Esse era o último level. Obrigado por jogar!";
+  const stars = starsFor(world.drawn, level.par);
+  const lines = (n: number) => `${n} ${n === 1 ? "linha" : "linhas"}`;
+  $("win-stars").innerHTML = starRow(stars);
+  $("win-text").textContent = stars === MAX_STARS
+    ? `Você fez ${lines(world.drawn)}. Perfeito!`
+    : `Você fez ${lines(world.drawn)}, contando as desfeitas. Com ${level.par}, são 3 estrelas.`;
   $("next").textContent = next ? "Próximo level" : "Escolher level";
   win.hidden = false;
   $("next").focus({ preventScroll: true });
@@ -61,10 +72,13 @@ function showWin() {
 
 function showMenu() {
   world.endStroke();
+  const total = levels.reduce((sum, l) => sum + progress.stars(l.id), 0);
+  $("total").textContent = `${total} de ${levels.length * MAX_STARS} estrelas`;
   $("list").innerHTML = levels.map((l) => {
-    const done = progress.has(l.id);
+    const stars = progress.stars(l.id);
+    const done = stars > 0;
     return `<li><button type="button" data-id="${l.id}"${l === level ? ' aria-current="true"' : ""}
-      aria-label="Level ${l.id}, ${l.name}${done ? ", concluído" : ""}">
+      aria-label="Level ${l.id}, ${l.name}${done ? `, concluído com ${stars} de ${MAX_STARS} estrelas` : ""}">
       <svg viewBox="0 0 74 56" aria-hidden="true">
         <path d="M52 14h4a11 11 0 0 1 0 22h-4" fill="none" stroke="#e9d6b8" stroke-width="6"/>
         <path d="M10 4h44v32a12 12 0 0 1-12 12H22a12 12 0 0 1-12-12z" fill="${done ? "#ffce85" : "#fff6e6"}"/>
@@ -72,9 +86,10 @@ function showMenu() {
         ${done
           ? '<path d="m22 27 8 8 13-17" fill="none" stroke="#0b3337" stroke-width="6"/>'
           : `<text x="32" y="35">${l.id}</text>`}
-      </svg><span>${l.name}</span></button></li>`;
+      </svg><b>${l.name}</b>${done ? starRow(stars) : ""}</button></li>`;
   }).join("");
   menu.hidden = false;
+  $("list").querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
 }
 
 function resize() {
@@ -132,7 +147,8 @@ function frame(now: number) {
   if (world.won && wonAt === null) {
     wonAt = now;
     world.endStroke();
-    progress.complete(level.id);
+    refresh();
+    progress.complete(level.id, starsFor(world.drawn, level.par));
   }
   if (wonAt !== null && win.hidden && menu.hidden && now - wonAt > 700) showWin();
   renderer.draw(world, now / 1000);

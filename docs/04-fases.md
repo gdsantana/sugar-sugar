@@ -30,11 +30,26 @@ A ordem veio dessa medição. "Duas canecas" era a quarta e desceu para sexta.
 - **Todas as fases ficam abertas.** Não poder pular fases depois de reinstalar é reclamação conhecida no jogo original. As vencidas aparecem marcadas.
 - **Progresso** em `localStorage`, só no aparelho. O jogo abre na primeira fase não vencida.
 - **O menu pausa** a simulação.
-- **Desfazer é livre**, mesmo depois de encher uma caneca.
+- **Desfazer é livre**, mesmo depois de encher uma caneca, mas custa estrelas.
+
+## Estrelas
+
+Cada fase tem uma meta de linhas, `par`:
+
+| Linhas feitas | Estrelas |
+|---|---|
+| até a meta | 3 |
+| até a meta + 2 | 2 |
+| mais que isso | 1 |
+
+- Linhas desfeitas contam. Reiniciar zera a conta. Toques acidentais (menos de 6 unidades) não contam.
+- O topo mostra quantas estrelas ainda dá para ganhar na tentativa.
+- Vale o melhor resultado. Fases vencidas antes de haver estrelas valem 1.
+- A solução em `test/solutions.ts` precisa cumprir a meta; os testes conferem.
 
 ## Criar uma fase
 
-1. Acrescente em `src/levels/index.ts`, com `id` na sequência. Mundo de 360×640.
+1. Acrescente em `src/levels/index.ts`, com `id` na sequência e a meta `par`. Mundo de 360×640.
 2. Canecas a pelo menos 24 unidades das bordas; bico com `y` ≥ 120, para não ficar sob os botões em telas baixas.
 3. Ponha uma solução em `test/solutions.ts`.
 4. `npm test` confere que a solução vence com 5 sementes e que nenhuma caneca recebe açúcar sem desenho.
