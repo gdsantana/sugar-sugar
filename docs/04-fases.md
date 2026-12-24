@@ -59,9 +59,11 @@ Mesmas regras, com tema próprio. Ids a partir de 101.
 - **Tremor:** a solução de referência com cada ponto deslocado ao acaso em até 6 ou 12 unidades (40 tentativas). Quanto menor, mais precisão a fase exige.
 - **Traços:** quantos a solução de referência usa.
 
-Medido nas fases 1 a 16. São indicadores, não a dificuldade percebida: as amostras são pequenas e medem só uma solução por fase. As fases 6 e 7 ficam bem mais fáceis enchendo uma caneca por vez e desfazendo a linha. A avaliação que vale é a de pessoas jogando.
+São indicadores, não a dificuldade percebida: as amostras são pequenas e medem só uma solução por fase. As fases 6 e 7 ficam bem mais fáceis enchendo uma caneca por vez e desfazendo a linha. A avaliação que vale é a de pessoas jogando.
 
 Da 9 à 13 cresce a precisão exigida. Da 14 à 16 a mira importa pouco e o desafio é planejar a ordem, o que esta medição não capta: a posição delas no fim é julgamento nosso, a confirmar com jogadores.
+
+Da 17 em diante, só o tremor foi medido (`SORTE=nao`). Com 6 unidades, todas ficam entre 80% e 100%, ou seja, nenhuma depende de mira exata. As mais exigentes com 12 unidades: 28 (35%), 24 (43%), Natal 7 (45%), 23 (50%) e 27 (58%).
 
 A ordem das 8 primeiras veio dessa medição. "Duas canecas" era a quarta e desceu para sexta.
 
