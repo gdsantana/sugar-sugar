@@ -41,15 +41,7 @@ src/
 
 Ensina uma única ideia: ligar o bico à caneca com uma linha. Desenho próprio, não copiado.
 
-```ts
-{
-  id: 1,
-  emitters: [{ x: 100, y: 110, rate: 40 }],
-  cups: [{ x: 250, y: 500, w: 60, h: 56, target: 100 }],
-  solids: [],
-  hint: "Desenhe um caminho até a caneca",
-}
-```
+Definido em `src/levels/index.ts`, junto com as outras fases.
 
 `x` e `y` da caneca são o canto superior esquerdo. Sem linha, o açúcar cai reto e passa longe da caneca. Uma rampa descendo para a direita, de uns 45°, resolve. Há espaço para soluções diferentes. Valores iniciais, a ajustar jogando.
 
@@ -80,7 +72,7 @@ Falta verificar em aparelhos reais:
 
 1. ✅ Pesquisa e mecânicas
 2. ✅ MVP com o level 1 (falta a avaliação em celular)
-3. Duas canecas, obstáculos, 5 fases, seleção de fases e progresso salvo
+3. ✅ Várias canecas, obstáculos, 8 fases, seleção de fases e progresso salvo ([detalhes](04-fases.md))
 4. Filtros e canecas coloridas (o coração do jogo)
 5. Gravidade, tela contínua, teletransporte
 6. Som, visual final, botão 2x, nome definitivo, PWA

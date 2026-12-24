@@ -1,6 +1,8 @@
 import "./style.css";
 import { bindPointer } from "./input/pointer";
-import { level01 } from "./levels/level01";
+import { levels } from "./levels";
+import type { Level } from "./levels/types";
+import { Progress } from "./progress";
 import { Renderer } from "./render/renderer";
 import { STEPS_PER_SECOND, WORLD_W } from "./sim/constants";
 import { World } from "./sim/world";
@@ -10,10 +12,14 @@ const canvas = $<HTMLCanvasElement>("game");
 const undo = $<HTMLButtonElement>("undo");
 const hint = $("hint");
 const win = $("win");
+const menu = $("levels");
 const fps = $("fps");
 
-const level = level01;
 const renderer = new Renderer(canvas);
+const progress = new Progress();
+const nextOf = (l: Level): Level | undefined => levels[levels.indexOf(l) + 1];
+
+let level = levels.find((l) => !progress.has(l.id)) ?? levels[0];
 let world: World;
 /** Instante da vitória, em ms; o aviso espera um pouco para se ver a caneca encher. */
 let wonAt: number | null = null;
@@ -23,25 +29,58 @@ const refresh = () => {
   hint.classList.toggle("gone", world.strokes.length > 0);
 };
 
-function start() {
+function placeHint() {
+  if (!level.hint) return;
+  const { x, y } = renderer.toScreen(level.hint.x, level.hint.y);
+  hint.style.left = `${x}px`;
+  hint.style.top = `${y}px`;
+}
+
+function start(chosen = level) {
+  level = chosen;
   world = new World(level, Math.floor(Math.random() * 2 ** 32));
   wonAt = null;
-  win.hidden = true;
+  win.hidden = menu.hidden = true;
   $("level").textContent = `Level ${level.id}`;
-  hint.textContent = level.hint ?? "";
+  $("name").textContent = level.name;
+  hint.textContent = level.hint?.text ?? "";
+  placeHint();
   refresh();
 }
 
 function showWin() {
   const n = world.strokes.length;
-  $("win-text").textContent = n === 1 ? "Você usou 1 linha." : `Você usou ${n} linhas.`;
+  const next = nextOf(level);
+  $("win-text").textContent = next
+    ? `Você usou ${n} ${n === 1 ? "linha" : "linhas"}.`
+    : "Esse era o último level. Obrigado por jogar!";
+  $("next").textContent = next ? "Próximo level" : "Escolher level";
   win.hidden = false;
-  $("again").focus({ preventScroll: true });
+  $("next").focus({ preventScroll: true });
+}
+
+function showMenu() {
+  world.endStroke();
+  $("list").innerHTML = levels.map((l) => {
+    const done = progress.has(l.id);
+    return `<li><button type="button" data-id="${l.id}"${l === level ? ' aria-current="true"' : ""}
+      aria-label="Level ${l.id}, ${l.name}${done ? ", concluído" : ""}">
+      <svg viewBox="0 0 74 56" aria-hidden="true">
+        <path d="M52 14h4a11 11 0 0 1 0 22h-4" fill="none" stroke="#e9d6b8" stroke-width="6"/>
+        <path d="M10 4h44v32a12 12 0 0 1-12 12H22a12 12 0 0 1-12-12z" fill="${done ? "#ffce85" : "#fff6e6"}"/>
+        <rect x="3" y="50" width="58" height="5" rx="2.5" fill="#e9d6b8"/>
+        ${done
+          ? '<path d="m22 27 8 8 13-17" fill="none" stroke="#0b3337" stroke-width="6"/>'
+          : `<text x="32" y="35">${l.id}</text>`}
+      </svg><span>${l.name}</span></button></li>`;
+  }).join("");
+  menu.hidden = false;
 }
 
 function resize() {
   renderer.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
   document.body.style.setProperty("--stage-w", `${WORLD_W * renderer.scale}px`);
+  placeHint();
 }
 
 bindPointer(canvas, {
@@ -61,8 +100,20 @@ bindPointer(canvas, {
   },
 });
 undo.addEventListener("click", () => { if (!world.won) { world.undo(); refresh(); } });
-$("restart").addEventListener("click", start);
-$("again").addEventListener("click", start);
+$("restart").addEventListener("click", () => start());
+$("again").addEventListener("click", () => start());
+$("next").addEventListener("click", () => {
+  const next = nextOf(level);
+  if (next) start(next);
+  else showMenu();
+});
+$("menu").addEventListener("click", showMenu);
+$("close").addEventListener("click", () => { menu.hidden = true; });
+$("list").addEventListener("click", (e) => {
+  const id = Number((e.target as Element).closest<HTMLElement>("[data-id]")?.dataset.id);
+  const chosen = levels.find((l) => l.id === id);
+  if (chosen) start(chosen);
+});
 window.addEventListener("resize", resize);
 
 const STEP = 1000 / STEPS_PER_SECOND;
@@ -75,10 +126,15 @@ function frame(now: number) {
   // Aba em segundo plano ou travada: não tenta recuperar o tempo perdido.
   pending += Math.min(now - last, 100);
   last = now;
+  if (!menu.hidden) pending = 0; // o menu pausa o jogo
   while (pending >= STEP) { world.step(); pending -= STEP; }
 
-  if (world.won && wonAt === null) { wonAt = now; world.endStroke(); }
-  if (wonAt !== null && win.hidden && now - wonAt > 700) showWin();
+  if (world.won && wonAt === null) {
+    wonAt = now;
+    world.endStroke();
+    progress.complete(level.id);
+  }
+  if (wonAt !== null && win.hidden && menu.hidden && now - wonAt > 700) showWin();
   renderer.draw(world, now / 1000);
 
   // Medidor para testar em celular de verdade: abrir com #fps no fim do endereço.

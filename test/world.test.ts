@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { level01 } from "../src/levels/level01";
+import { levels } from "../src/levels";
 import type { Level } from "../src/levels/types";
 import { CELL, COLS, ROWS } from "../src/sim/constants";
 import { World } from "../src/sim/world";
+
+const level01 = levels[0];
 
 const run = (w: World, seconds: number) => { for (let i = 0; i < seconds * 60; i++) w.step(); };
 const line = (w: World, ...pts: [number, number][]) => {

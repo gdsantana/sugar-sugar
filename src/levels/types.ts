@@ -13,8 +13,10 @@ export interface Cup extends Rect { target: number }
 
 export interface Level {
   id: number;
+  name: string;
   emitters: Emitter[];
   cups: Cup[];
   solids: Rect[];
-  hint?: string;
+  /** Dica exibida até o primeiro traço. `x` e `y`: canto superior esquerdo do texto. */
+  hint?: { text: string; x: number; y: number };
 }

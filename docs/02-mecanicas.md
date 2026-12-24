@@ -19,7 +19,8 @@ Não há derrota nas fases básicas: errou, desfaz ou reinicia.
 | Bico | Solta grãos brancos sem parar | MVP |
 | Linha | Sólida, permanente, sem limite de quantidade | MVP |
 | Caneca | Contador até 0 (padrão 100) | MVP |
-| Obstáculo fixo | Sólido que já vem na fase | Pós-MVP |
+| Obstáculo fixo | Sólido que já vem na fase | Feito (fase 3) |
+| Várias canecas e bicos | A fase termina quando todas chegam a 0 | Feito (fase 3) |
 | Filtro de cor | Grão que atravessa muda de cor | Pós-MVP |
 | Caneca colorida | Só conta grãos da sua cor | Pós-MVP |
 | Botão de gravidade | Inverte cima e baixo | Pós-MVP |

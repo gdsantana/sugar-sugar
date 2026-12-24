@@ -27,7 +27,7 @@ body {
 
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 
-header {
+body > header {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 6px);
   left: 50%;
@@ -36,10 +36,11 @@ header {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 12px 0 16px;
+  padding: 0 12px;
   pointer-events: none;
 }
-h1 { flex: 1; margin: 0; font-size: 24px; font-weight: 400; }
+h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; font-size: 22px; line-height: 1.05; font-weight: 400; }
+h1 small { display: block; font-size: 14px; line-height: 1.2; color: #b9d8d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--caramel); outline-offset: 2px; }
@@ -57,11 +58,9 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 
 #hint {
   position: absolute;
-  left: calc(50% - 20px);
-  top: 40%;
-  width: min(8em, calc(50% + 4px));
+  max-width: 7.6em;
   margin: 0;
-  font-size: 22px;
+  font-size: 21px;
   line-height: 1.15;
   pointer-events: none;
   transition: opacity .25s;
@@ -94,5 +93,23 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 #win p { margin: 8px 0 18px; }
 #win button { width: 100%; min-height: 52px; border-radius: 26px; background: var(--caramel); font-size: 21px; }
 #win button:active { background: #f59f33; }
+#win #again { margin-top: 8px; min-height: 46px; background: none; font-size: 18px; }
+#win #again:active { background: #f1e2c6; }
+
+#levels { position: absolute; inset: 0; overflow-y: auto; background: #0b3a3f; touch-action: pan-y; }
+#levels > div {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+#levels header { display: flex; align-items: center; min-height: 46px; padding-left: 8px; }
+#levels h2 { flex: 1; margin: 0; font-size: 26px; font-weight: 400; }
+#levels ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+#levels li button { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 10px 2px 8px; border-radius: 18px; background: none; }
+#levels li button:active { background: #14494f; }
+#levels li button[aria-current] { background: #1c656b; }
+#levels li svg { width: 74px; margin-bottom: 6px; stroke: none; }
+#levels li text { font-size: 25px; fill: var(--ink); text-anchor: middle; }
+#levels li span { display: block; font-size: 15px; line-height: 1.15; }
 @keyframes pop { from { scale: .7; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #win { animation: none; } #hint { transition: none; } }

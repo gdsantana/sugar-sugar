@@ -10,6 +10,8 @@ Idioma da documentação e dos commits: português.
 
 ## Comandos
 `npm test` (simulação), `npm run build` e depois `npm run e2e` (joga por toque; imagens em `e2e/saida/`).
+`npm run e2e desempenho` mede quadros por segundo. `FASE=3 npm run dificuldade` mede a dificuldade de uma fase.
+Fase nova: siga `docs/04-fases.md`; toda fase precisa de solução em `test/solutions.ts`.
 Parâmetros da física ficam em `src/sim/constants.ts`.
 
 ## Regras

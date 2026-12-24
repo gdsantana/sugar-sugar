@@ -4,6 +4,7 @@ import type { Point, World } from "../sim/world";
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
 const C = {
   wall: "#0f4a50", light: "#175a60", outside: "#0b3a3f",
+  wood: "#c26a4a", woodLight: "#e08c69", woodShade: "#96492f",
   line: "#ffb454", cream: "#fff6e6", creamShade: "#e9d6b8", ink: "#0b3337",
   fill: "#ffce85", glass: "#5fa3a6", glassLight: "#a9d3d2", chrome: "#dfe9e8", chromeShade: "#9db7b8",
 };
@@ -43,6 +44,10 @@ export class Renderer {
     this.offsetY = height - WORLD_H * this.scale;
   }
 
+  toScreen(x: number, y: number): Point {
+    return { x: this.offsetX + x * this.scale, y: this.offsetY + y * this.scale };
+  }
+
   toWorld(clientX: number, clientY: number): Point {
     return { x: (clientX - this.offsetX) / this.scale, y: (clientY - this.offsetY) / this.scale };
   }
@@ -57,8 +62,7 @@ export class Renderer {
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, this.offsetX * dpr, this.offsetY * dpr);
 
     this.drawWindowLight();
-    ctx.fillStyle = C.creamShade;
-    for (const r of world.level.solids) ctx.fillRect(r.x, r.y, r.w, r.h);
+    this.drawSolids(world);
     this.drawStrokes(world);
     this.drawGrains(world);
     for (const e of world.level.emitters) this.drawPourer(e.x, e.y);
@@ -92,6 +96,21 @@ export class Renderer {
         ctx.lineTo(x(y1), y1 + col * 14);
         ctx.fill();
       }
+    }
+  }
+
+  /** Prateleiras e paredes de madeira, com luz vindo de cima e da esquerda. */
+  private drawSolids(world: World) {
+    const { ctx } = this;
+    for (const r of world.level.solids) {
+      // Em telas altas sobra espaço acima do mundo: o que encosta no topo sobe até a borda.
+      const above = r.y === 0 ? this.offsetY / this.scale : 0;
+      const { x, w } = r, y = r.y - above, h = r.h + above;
+      ctx.fillStyle = C.wood; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = C.woodShade;
+      if (w > h) ctx.fillRect(x, y + h - 4, w, 4); else ctx.fillRect(x + w - 4, y, 4, h);
+      ctx.fillStyle = C.woodLight;
+      if (w > h) ctx.fillRect(x, y, w, 2); else ctx.fillRect(x, y, 2, h);
     }
   }
 
