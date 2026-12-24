@@ -2,7 +2,7 @@
 
 Puzzle de física para celular: o açúcar cai, você desenha linhas com o dedo e leva cada cor até a caneca certa. Inspirado na série *sugar, sugar*, de Bart Bonte.
 
-**Status:** 16 fases jogáveis, com cores, estrelas, menu e progresso salvo. Falta avaliar em celulares reais. Próxima etapa: gravidade, tela contínua e teletransporte.
+**Status:** 36 fases jogáveis (28 da cozinha e 8 de Natal), com todas as mecânicas planejadas. Falta avaliar em celulares reais.
 
 ## Rodar
 

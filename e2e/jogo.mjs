@@ -41,7 +41,9 @@ async function open(width, height, hash = "") {
   return { name, ctx, page, cdp, errors, swipe, shot: (n) => page.screenshot({ path: `e2e/saida/${name}-${n}.png` }) };
 }
 
-const LAST = Object.keys(solutions).length;
+const ids = Object.keys(solutions).map(Number);
+const LAST = ids.at(-1);
+const label = (id) => (id > 100 ? `Natal ${id - 100}` : `Level ${id}`);
 const level = (page) => page.locator("#level").textContent();
 
 async function controls(width, height) {
@@ -84,8 +86,9 @@ async function play(width, height, first, last) {
   const { name, ctx, page, errors, swipe, shot } = await open(width, height);
   await page.locator("#menu").tap();
   await page.locator(`[data-id="${first}"]`).tap();
-  for (let id = first; id <= last; id++) {
-    assert.equal(await level(page), `Level ${id}`);
+  const chosen = ids.slice(ids.indexOf(first), ids.indexOf(last) + 1);
+  for (const id of chosen) {
+    assert.equal(await level(page), label(id));
     let full = 0;
     for (const step of solutions[id]) {
       if (Array.isArray(step)) await swipe(step);
@@ -107,9 +110,9 @@ async function play(width, height, first, last) {
   await page.locator("#next").tap();
   if (last === LAST) assert(await page.locator("#levels").isVisible(), "depois da última fase vem o menu");
   await page.reload();
-  assert.equal(await level(page), first === 1 ? `Level ${last + 1}` : "Level 1", "volta na primeira fase não vencida");
+  assert.equal(await level(page), first === 1 ? label(last + 1) : label(1), "volta na primeira fase não vencida");
   await page.locator("#menu").tap();
-  assert.equal(await page.locator('#list [aria-label*="concluído com 3"]').count(), last - first + 1, "progresso salvo");
+  assert.equal(await page.locator('#list [aria-label*="concluído com 3"]').count(), chosen.length, "progresso salvo");
   await shot("menu-progresso");
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -149,7 +152,8 @@ const jobs = process.argv[2] === "desempenho"
       lose(), controls(360, 560), controls(390, 844),
       play(360, 640, 1, 3), play(412, 915, 4, 5), play(360, 560, 6, 8), play(390, 844, 9, 11),
       play(360, 640, 12, 13), play(390, 844, 14, 15), play(412, 915, 16, 18),
-      play(360, 560, 19, 21), play(390, 844, 22, 24), play(360, 640, 25, 27), play(412, 915, LAST, LAST),
+      play(360, 560, 19, 21), play(390, 844, 22, 24), play(360, 640, 25, 27), play(412, 915, 28, 102),
+      play(390, 844, 103, 105), play(360, 640, 106, LAST),
     ];
 try { for (const r of await Promise.all(jobs)) console.log(`ok: ${r}`); }
 finally { await browser.close(); }

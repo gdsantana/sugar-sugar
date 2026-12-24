@@ -1,6 +1,6 @@
 # Fases
 
-Definidas como dados em `src/levels/index.ts`. Todas são desenho próprio.
+Definidas como dados em `src/levels/index.ts` (cozinha) e `src/levels/natal.ts`. Todas são desenho próprio.
 
 | # | Nome | O que ensina | Sorte | Tremor 6 | Tremor 12 | Traços |
 |---|---|---|---|---|---|---|
@@ -36,6 +36,21 @@ Definidas como dados em `src/levels/index.ts`. Todas são desenho próprio.
 | 27 | Comporta | Apagar o certo e deixar o resto | 2 |
 | 28 | Banquete | Três canecas, duas cores e gravidade | 2 |
 
+### Pacote de Natal
+
+Mesmas regras, com tema próprio. Ids a partir de 101.
+
+| # | Nome | Ideia | Meta |
+|---|---|---|---|
+| 1 | Pinheiro | A árvore já divide o açúcar | 2 |
+| 2 | Chaminé | Acertar a boca da chaminé | 1 |
+| 3 | Presente | Abrir a tampa, apagando | 1 |
+| 4 | Pisca-pisca | Filtros e canecas em lados opostos | 4 |
+| 5 | Neve que sobe | Gravidade e filtro | 1 |
+| 6 | Bengala doce | Portal, filtro e caneca exclusiva | 2 |
+| 7 | Trenó | Dar a volta na tela já tingido | 1 |
+| 8 | Ceia | Dois bicos, três canecas e gravidade | 3 |
+
 ## Como a dificuldade foi medida
 
 `FASE=3 npm run dificuldade` joga a fase na simulação:
@@ -44,7 +59,7 @@ Definidas como dados em `src/levels/index.ts`. Todas são desenho próprio.
 - **Tremor:** a solução de referência com cada ponto deslocado ao acaso em até 6 ou 12 unidades (40 tentativas). Quanto menor, mais precisão a fase exige.
 - **Traços:** quantos a solução de referência usa.
 
-São indicadores, não a dificuldade percebida: as amostras são pequenas e medem só uma solução por fase. As fases 6 e 7 ficam bem mais fáceis enchendo uma caneca por vez e desfazendo a linha. A avaliação que vale é a de pessoas jogando.
+Medido nas fases 1 a 16. São indicadores, não a dificuldade percebida: as amostras são pequenas e medem só uma solução por fase. As fases 6 e 7 ficam bem mais fáceis enchendo uma caneca por vez e desfazendo a linha. A avaliação que vale é a de pessoas jogando.
 
 Da 9 à 13 cresce a precisão exigida. Da 14 à 16 a mira importa pouco e o desafio é planejar a ordem, o que esta medição não capta: a posição delas no fim é julgamento nosso, a confirmar com jogadores.
 
@@ -74,7 +89,7 @@ Cada fase tem uma meta de linhas, `par`:
 
 ## Criar uma fase
 
-1. Acrescente em `src/levels/index.ts`, com `id` na sequência e a meta `par`. Mundo de 360×640.
+1. Acrescente ao pacote em `src/levels/`, com `id` na sequência e a meta `par`. Mundo de 360×640.
 2. Canecas a pelo menos 24 unidades das bordas; bico com `y` ≥ 120, para não ficar sob os botões em telas baixas.
 3. Ponha uma solução em `test/solutions.ts`.
    Os passos possíveis (traço, desfazer, girar, esperar) estão descritos no tipo `Step`.

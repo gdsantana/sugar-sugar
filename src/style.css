@@ -3,10 +3,15 @@
 :root {
   color-scheme: dark;
   --wall: #0f4a50;
+  --deep: #0b3a3f;
+  --button: #1c656b;
+  --press: #27797f;
+  --soft: #b9d8d6;
   --cream: #fff6e6;
   --ink: #0b3337;
   --caramel: #ffb454;
 }
+[data-theme=natal] { --wall: #571a2b; --deep: #43111f; --button: #b9506a; --press: #cc6a82; --soft: #eec3cb; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
 body {
@@ -40,7 +45,7 @@ body > header {
   pointer-events: none;
 }
 h1 { flex: 1; white-space: nowrap; min-width: 0; margin: 0 0 0 4px; font-size: 22px; line-height: 1.05; font-weight: 400; }
-h1 small { display: block; font-size: 14px; line-height: 1.2; color: #b9d8d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+h1 small { display: block; font-size: 14px; line-height: 1.2; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--caramel); outline-offset: 2px; }
@@ -49,10 +54,10 @@ header button {
   height: 46px;
   padding: 11px;
   border-radius: 50%;
-  background: #1c656b;
+  background: var(--button);
   pointer-events: auto;
 }
-header button:active { background: #27797f; }
+header button:active { background: var(--press); }
 header button:disabled { opacity: .4; cursor: default; }
 svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -106,7 +111,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
   background: var(--cream);
   color: var(--ink);
   text-align: center;
-  box-shadow: 0 10px 0 #0b3a3f;
+  box-shadow: 0 10px 0 var(--deep);
   animation: pop .32s cubic-bezier(.2, 1.5, .5, 1);
 }
 #win h2, #lose h2 { margin: 0; font-size: 42px; line-height: 1.05; font-weight: 400; }
@@ -121,18 +126,19 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 #win #again { margin-top: 8px; min-height: 46px; background: none; font-size: 18px; }
 #win #again:active { background: #f1e2c6; }
 
-#levels { position: absolute; inset: 0; overflow-y: auto; background: #0b3a3f; touch-action: pan-y; }
+#levels { position: absolute; inset: 0; overflow-y: auto; background: var(--deep); touch-action: pan-y; }
 #levels > div {
   max-width: 420px;
   margin: 0 auto;
   padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 24px);
 }
-#levels header { position: sticky; top: 0; z-index: 1; background: #0b3a3f; display: flex; align-items: center; min-height: 46px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px 8px; }
+#levels header { position: sticky; top: 0; z-index: 1; background: var(--deep); display: flex; align-items: center; min-height: 46px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 6px 8px; }
 #levels h2 { flex: 1; white-space: nowrap; margin: 0; font-size: 26px; font-weight: 400; }
-#levels ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+#levels h3 { margin: 18px 0 0 8px; font-size: 19px; font-weight: 400; color: var(--soft); }
+#levels ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin: 6px 0 0; padding: 0; list-style: none; }
 #levels li button { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 10px 2px 8px; border-radius: 18px; background: none; }
-#levels li button:active { background: #14494f; }
-#levels li button[aria-current] { background: #1c656b; }
+#levels li button:active { background: var(--wall); }
+#levels li button[aria-current] { background: var(--button); }
 #levels li button > svg { width: 74px; margin-bottom: 6px; stroke: none; }
 #levels li text { font-size: 25px; fill: var(--ink); text-anchor: middle; }
 #total .stars { align-items: center; gap: 4px; }

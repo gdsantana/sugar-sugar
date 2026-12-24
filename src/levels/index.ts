@@ -1,8 +1,9 @@
 import { cup, filter, shelf, wall } from "./build";
+import { natal } from "./natal";
 import type { Level } from "./types";
 
 /** Em ordem de dificuldade. Cada fase acrescenta uma ideia; veja docs/04-fases.md. */
-export const levels: Level[] = [
+const cozinha: Level[] = [
   {
     id: 1, name: "Primeira linha", par: 1,
     emitters: [{ x: 100, y: 120, rate: 40 }],
@@ -224,3 +225,15 @@ export const levels: Level[] = [
     gravity: { x: 300, y: 300 },
   },
 ];
+
+export type Theme = "cozinha" | "natal";
+export interface Pack { theme: Theme; title: string; levels: Level[] }
+
+export const packs: Pack[] = [
+  { theme: "cozinha", title: "Cozinha", levels: cozinha },
+  { theme: "natal", title: "Natal", levels: natal },
+];
+export const levels: Level[] = packs.flatMap((p) => p.levels);
+export const packOf = (l: Level): Pack => packs.find((p) => p.levels.includes(l))!;
+/** Número da fase dentro do pacote, como aparece na tela. */
+export const numberOf = (l: Level): number => packOf(l).levels.indexOf(l) + 1;

@@ -1,6 +1,6 @@
 import "./style.css";
 import { bindPointer } from "./input/pointer";
-import { levels } from "./levels";
+import { levels, numberOf, packOf, packs } from "./levels";
 import type { Level, Point } from "./levels/types";
 import { Progress } from "./progress";
 import { Renderer } from "./render/renderer";
@@ -62,7 +62,10 @@ function start(chosen = level) {
   world = new World(level, Math.floor(Math.random() * 2 ** 32));
   wonAt = lostAt = null;
   win.hidden = lose.hidden = menu.hidden = true;
-  $("level").textContent = `Level ${level.id}`;
+  const { theme } = packOf(level);
+  document.body.dataset.theme = theme;
+  renderer.setTheme(theme);
+  $("level").textContent = `${theme === "natal" ? "Natal" : "Level"} ${numberOf(level)}`;
   $("name").textContent = level.name;
   hint.textContent = level.hint?.text ?? "";
   gravity.hidden = !level.gravity;
@@ -90,20 +93,21 @@ function showMenu() {
   const total = levels.reduce((sum, l) => sum + progress.stars(l.id), 0);
   const max = levels.length * MAX_STARS;
   $("total").innerHTML = `<span class="stars" role="img" aria-label="${total} de ${max} estrelas">${total}/${max} ${star(true)}</span>`;
-  $("list").innerHTML = levels.map((l) => {
+  const mug = (l: Level) => {
     const stars = progress.stars(l.id);
     const done = stars > 0;
     return `<li><button type="button" data-id="${l.id}"${l === level ? ' aria-current="true"' : ""}
-      aria-label="Level ${l.id}, ${l.name}${done ? `, concluído com ${stars} de ${MAX_STARS} estrelas` : ""}">
+      aria-label="Level ${numberOf(l)}, ${l.name}${done ? `, concluído com ${stars} de ${MAX_STARS} estrelas` : ""}">
       <svg viewBox="0 0 74 56" aria-hidden="true">
         <path d="M52 14h4a11 11 0 0 1 0 22h-4" fill="none" stroke="#e9d6b8" stroke-width="6"/>
         <path d="M10 4h44v32a12 12 0 0 1-12 12H22a12 12 0 0 1-12-12z" fill="${done ? "#ffce85" : "#fff6e6"}"/>
         <rect x="3" y="50" width="58" height="5" rx="2.5" fill="#e9d6b8"/>
         ${done
           ? '<path d="m22 27 8 8 13-17" fill="none" stroke="#0b3337" stroke-width="6"/>'
-          : `<text x="32" y="35">${l.id}</text>`}
+          : `<text x="32" y="35">${numberOf(l)}</text>`}
       </svg><b>${l.name}</b>${done ? starRow(stars) : ""}</button></li>`;
-  }).join("");
+  };
+  $("list").innerHTML = packs.map((p) => `<h3>${p.title}</h3><ol>${p.levels.map(mug).join("")}</ol>`).join("");
   menu.hidden = false;
   $("list").querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
 }

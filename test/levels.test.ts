@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { levels } from "../src/levels";
+import { levels, packs } from "../src/levels";
 import { WORLD_H, WORLD_W } from "../src/sim/constants";
 import { World } from "../src/sim/world";
 import { play } from "./helpers";
 import { solutions, type Step } from "./solutions";
 
-it("fases são numeradas em sequência", () => {
-  expect(levels.map((l) => l.id)).toEqual(levels.map((_, i) => i + 1));
+it("fases são numeradas em sequência em cada pacote", () => {
+  packs.forEach((p, k) => expect(p.levels.map((l) => l.id)).toEqual(p.levels.map((_, i) => k * 100 + i + 1)));
 });
 
 describe.each(levels)("fase $id: $name", (level) => {

@@ -1,4 +1,5 @@
 import { COLORS, type SugarColor } from "../levels/colors";
+import type { Theme } from "../levels";
 import type { Cup, Filter, Portal } from "../levels/types";
 import { BAND_H, CELL, ERASE_RADIUS, COLS, LINE_WIDTH, ROWS, SAUCER_H, SAUCER_OUT, WORLD_H, WORLD_W } from "../sim/constants";
 import type { Point } from "../levels/types";
@@ -6,11 +7,21 @@ import type { CupState, Stroke, World } from "../sim/world";
 
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
 const C = {
-  wall: "#0f4a50", light: "#175a60", outside: "#0b3a3f", awning: "#125359",
-  wood: "#c26a4a", woodLight: "#e08c69", woodShade: "#96492f",
   line: "#ffb454", chalk: "#8fe0da", cream: "#fff6e6", creamShade: "#e9d6b8", ink: "#0b3337",
   glass: "#5fa3a6", glassLight: "#a9d3d2", chrome: "#dfe9e8", chromeShade: "#9db7b8", danger: "#d7263d",
 };
+/** Cores do ambiente. As da página ficam em style.css, em [data-theme]. */
+const THEMES = {
+  cozinha: {
+    wall: "#0f4a50", light: "#175a60", outside: "#0b3a3f", awning: "#125359",
+    wood: "#c26a4a", woodLight: "#e08c69", woodShade: "#96492f",
+  },
+  natal: {
+    wall: "#571a2b", light: "#6b2438", outside: "#43111f", awning: "#8c2f42",
+    wood: "#3f8f63", woodLight: "#6fbf8c", woodShade: "#2a6a47",
+  },
+} satisfies Record<Theme, Record<string, string>>;
+
 interface Paint { cup: string; shade: string; fill: string; grains: string[] }
 /** Cada cor tem também um símbolo (drawSymbol), para não depender só do matiz. */
 const PAINT: Record<SugarColor, Paint> = {
@@ -45,6 +56,7 @@ export class Renderer {
   offsetX = 0;
   offsetY = 0;
   private dpr = 1;
+  private env: (typeof THEMES)[Theme] = THEMES.cozinha;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext("2d")!;
@@ -54,6 +66,8 @@ export class Renderer {
     this.image = this.grainCtx.createImageData(COLS, ROWS);
     this.pixels = new Uint32Array(this.image.data.buffer);
   }
+
+  setTheme(theme: Theme) { this.env = THEMES[theme]; }
 
   resize(width: number, height: number, dpr: number) {
     this.dpr = Math.min(dpr, 3);
@@ -78,13 +92,14 @@ export class Renderer {
     const { ctx, scale, dpr } = this;
     const w = this.canvas.width, h = this.canvas.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = C.wall;
+    ctx.fillStyle = this.env.wall;
     ctx.fillRect(0, 0, w, h);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, this.offsetX * dpr, this.offsetY * dpr);
 
-    this.drawWindowLight();
+    if (this.env === THEMES.natal) this.drawSnowyWindow();
+    else this.drawWindowLight();
     this.drawSolids(world);
-    this.drawStrokes(world.fixed, world.level.erase ? C.chalk : C.woodLight);
+    this.drawStrokes(world.fixed, world.level.erase ? C.chalk : this.env.woodLight);
     this.drawStrokes(world.strokes, C.line);
     for (const f of world.level.filters ?? []) this.drawFilter(f);
     world.level.portals?.forEach((p, i) => this.drawPortal(p, PORTALS[i % PORTALS.length], world.gravity));
@@ -99,7 +114,7 @@ export class Renderer {
     // Em telas largas, o que passa das laterais do mundo não faz parte do jogo.
     if (this.offsetX > 1) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = C.outside;
+      ctx.fillStyle = this.env.outside;
       ctx.fillRect(0, 0, this.offsetX, h);
       ctx.fillRect(w / dpr - this.offsetX, 0, this.offsetX, h);
     }
@@ -108,7 +123,7 @@ export class Renderer {
   /** Luz da janela na parede da cozinha. */
   private drawWindowLight() {
     const { ctx } = this;
-    ctx.fillStyle = C.light;
+    ctx.fillStyle = this.env.light;
     const lean = 70;
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 2; col++) {
@@ -130,7 +145,7 @@ export class Renderer {
     const top = -this.offsetY / this.scale - 1;
     const w = 30;
     for (let x = 0, i = 0; x < WORLD_W; x += w, i++) {
-      ctx.fillStyle = i % 2 ? C.awning : C.outside;
+      ctx.fillStyle = i % 2 ? this.env.awning : this.env.outside;
       ctx.beginPath();
       ctx.moveTo(x, top); ctx.lineTo(x + w, top); ctx.lineTo(x + w, 0);
       ctx.ellipse(x + w / 2, 0, w / 2, AWNING, 0, 0, Math.PI);
@@ -142,12 +157,59 @@ export class Renderer {
   private drawSolids(world: World) {
     const { ctx } = this;
     for (const { x, y, w, h } of world.level.solids) {
-      ctx.fillStyle = C.wood; ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = C.woodShade;
+      ctx.fillStyle = this.env.wood; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = this.env.woodShade;
       if (w > h) ctx.fillRect(x, y + h - 4, w, 4); else ctx.fillRect(x + w - 4, y, 4, h);
-      ctx.fillStyle = C.woodLight;
+      ctx.fillStyle = this.env.woodLight;
       if (w > h) ctx.fillRect(x, y, w, 2); else ctx.fillRect(x, y, 2, h);
     }
+  }
+
+  /** Natal: janela com neve no peitoril e um fio de luzes. */
+  private drawSnowyWindow() {
+    const { ctx } = this;
+    ctx.fillStyle = this.env.light;
+    ctx.beginPath(); ctx.roundRect(56, 150, 248, 356, 10); ctx.fill();
+    for (const x of [68, 186]) {
+      for (const y of [162, 334]) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, 106, 160); ctx.clip();
+        ctx.fillStyle = "#39203f"; ctx.fillRect(x, y, 106, 160);
+        ctx.fillStyle = "#6a4763";
+        ctx.beginPath(); ctx.ellipse(x + (x < 100 ? 30 : 76), y + 164, 74, 26, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        this.drawSnowflake(x + (y < 200 ? 34 : 70), y + 62, 17);
+        this.drawSnowflake(x + (y < 200 ? 78 : 28), y + 100, 10);
+      }
+    }
+    ctx.strokeStyle = this.env.outside;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 62);
+    for (let x = 0; x < WORLD_W; x += 120) ctx.quadraticCurveTo(x + 60, 96, x + 120, 62);
+    ctx.stroke();
+    const bulbs = ["#c9566b", "#c99a4a", "#5f9e78", "#5f86b8"];
+    for (let i = 0; i < 12; i++) {
+      const t = ((i % 4) + 0.5) / 4;
+      ctx.fillStyle = bulbs[i % 4];
+      ctx.beginPath(); ctx.ellipse(Math.floor(i / 4) * 120 + t * 120, 68 + 68 * t * (1 - t), 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  private drawSnowflake(x: number, y: number, r: number) {
+    const { ctx } = this;
+    ctx.strokeStyle = "#6a4763";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3, dx = Math.cos(a), dy = Math.sin(a);
+      ctx.moveTo(x, y); ctx.lineTo(x + dx * r, y + dy * r);
+      for (const s of [-1, 1]) {
+        ctx.moveTo(x + dx * r * 0.55, y + dy * r * 0.55);
+        ctx.lineTo(x + Math.cos(a + s * 0.45) * r * 0.9, y + Math.sin(a + s * 0.45) * r * 0.9);
+      }
+    }
+    ctx.stroke();
   }
 
   private drawStrokes(strokes: Stroke[], color: string) {
@@ -222,7 +284,7 @@ export class Renderer {
   private drawPortal({ from, to, w }: Portal, color: string, gravity: number) {
     const { ctx } = this;
     for (const [p, entry] of [[from, true], [to, false]] as const) {
-      ctx.fillStyle = entry ? color : C.outside;
+      ctx.fillStyle = entry ? color : this.env.outside;
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(p.x + 1, p.y + 1, w - 2, BAND_H - 2, BAND_H / 2 - 1); ctx.fill(); ctx.stroke();
