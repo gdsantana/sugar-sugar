@@ -18,12 +18,13 @@ Objetivo: abrir um link no celular, jogar o level 1 e responder se **desenhar e 
 | Motor de jogo | Nenhum | A física é própria; Phaser só acrescentaria peso |
 | Testes | Vitest na simulação, Playwright na tela | Já há Chromium no ambiente |
 
-Web primeiro: testa-se por link, sem loja. Se der certo, vira PWA ou app via Capacitor.
+Só web, por link. Sem PWA nem app de loja.
 
 ```
 src/
   sim/      grade, grãos, linhas, canecas (sem DOM)
-  levels/   fases como dados
+  levels/   fases como dados, em pacotes
+  audio/    música e efeitos sintetizados
   render/   canvas
   input/    toque -> traços
   main.ts   laço de passo fixo, botões e vitória
@@ -74,6 +75,9 @@ Falta verificar em aparelhos reais:
 2. ✅ MVP com o level 1 (falta a avaliação em celular)
 3. ✅ Várias canecas, obstáculos, 8 fases, seleção de fases e progresso salvo ([detalhes](04-fases.md))
 4. ✅ Filtros, canecas coloridas, estrelas e 16 fases
-5. Gravidade, tela contínua, teletransporte
-6. Som, visual final, botão 2x, nome definitivo, PWA
-7. Pacote de Natal e fases de apagar
+5. ✅ Gravidade, tela contínua, portais, caneca exclusiva e fases de apagar
+6. ✅ Pacote de Natal
+7. ✅ Som, botão 2x, visual final e nome: Doce Traço
+8. ✅ Build web pronto para deploy ([guia](05-deploy.md)). Versão instalável descartada
+
+Falta só o que depende de gente e de aparelhos: jogar em celulares reais e ajustar a dificuldade com o retorno.

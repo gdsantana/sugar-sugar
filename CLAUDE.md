@@ -1,4 +1,4 @@
-# Contexto do projeto
+# Contexto do projeto: Doce Traço
 
 Jogo mobile de puzzle: açúcar cai, o jogador desenha linhas, cada cor vai para a sua caneca.
 Idioma da documentação e dos commits: português.
@@ -19,4 +19,6 @@ Parâmetros da física ficam em `src/sim/constants.ts`.
 - Não copiar código, fases, arte, música ou nome dos jogos originais. Builds "offline" deles no GitHub não são open source.
 - A simulação (`sim`) não depende de DOM nem de canvas e é determinística (semente fixa), para ser testada em Node.
 - Fases são dados, não código.
+- Só web, um arquivo em `dist/`. Sem PWA. Não renomear as chaves `sugar-sugar:` do localStorage: guardam o progresso.
+- Áudio é sintetizado em `src/audio/synth.ts`, com composição própria. Sem arquivos de áudio.
 - Mudou uma decisão ou um parâmetro? Atualize o documento correspondente no mesmo commit.

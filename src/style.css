@@ -152,5 +152,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 #total { margin-right: 14px; font-size: 17px; color: var(--caramel); }
 #levels li .stars { margin-top: 3px; font-size: 17px; }
 #levels li b { font-weight: 400; font-size: 15px; line-height: 1.15; }
+#rotate { display: none; position: absolute; inset: 0; place-items: center; background: var(--deep); font-size: 24px; text-align: center; }
+@media (orientation: landscape) and (max-height: 480px) { #rotate { display: grid; } }
 @keyframes pop { from { scale: .7; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #win, #lose, #win-stars svg.on { animation: none; } #hint, #gravity { transition: none; } }

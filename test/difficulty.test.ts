@@ -1,4 +1,5 @@
 // Medidor de dificuldade, não um teste. Uso: FASE=3 npm run dificuldade
+// SORTE=nao pula a parte das linhas aleatórias, que é a mais demorada.
 import { it } from "vitest";
 import { levels } from "../src/levels";
 import { play } from "./helpers";
@@ -22,5 +23,5 @@ it.runIf(id)("dificuldade", () => {
     const e = level.emitters[Math.floor(rnd() * level.emitters.length)];
     return [[[e.x + (rnd() - 0.5) * 60, 140 + rnd() * 360], [20 + rnd() * 320, 160 + rnd() * 400]]];
   };
-  console.log(`fase ${id} | sorte ${rate(100, lucky)} | tremor 6: ${rate(40, shaky(6))} | tremor 12: ${rate(40, shaky(12))} | traços ${solutions[id].filter(Array.isArray).length}`);
+  console.log(`fase ${id} | sorte ${process.env.SORTE === "nao" ? "-" : rate(100, lucky)} | tremor 6: ${rate(40, shaky(6))} | tremor 12: ${rate(40, shaky(12))} | traços ${solutions[id].filter(Array.isArray).length}`);
 }, 300_000);

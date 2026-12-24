@@ -72,6 +72,7 @@ function start(chosen = level) {
   const { theme } = packOf(level);
   document.body.dataset.theme = theme;
   renderer.setTheme(theme);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.body).backgroundColor);
   sound.setTheme(theme);
   $("level").textContent = `${theme === "natal" ? "Natal" : "Level"} ${numberOf(level)}`;
   filled = 0;
@@ -92,7 +93,8 @@ function showWin() {
   $("win-text").textContent = stars === MAX_STARS
     ? `Você fez ${lines(world.drawn)}. Perfeito!`
     : `Você fez ${lines(world.drawn)}, contando as desfeitas. Com ${level.par}, são 3 estrelas.`;
-  $("next").textContent = next ? "Próximo level" : "Escolher level";
+  if (levels.every((l) => progress.stars(l.id) > 0) && !next) $("win-text").textContent += " Você venceu todos os levels!";
+  $("next").textContent = !next ? "Escolher level" : packOf(next) === packOf(level) ? "Próximo level" : `Ir para ${packOf(next).title}`;
   win.hidden = false;
   $("next").focus({ preventScroll: true });
 }
@@ -172,6 +174,8 @@ $("list").addEventListener("click", (e) => {
 });
 window.addEventListener("resize", resize);
 
+/** Mesma condição de #rotate em style.css. */
+const sideways = matchMedia("(orientation: landscape) and (max-height: 480px)");
 const STEP = 1000 / STEPS_PER_SECOND;
 let last = performance.now();
 let pending = 0;
@@ -182,7 +186,7 @@ function frame(now: number) {
   // Aba em segundo plano ou travada: não tenta recuperar o tempo perdido.
   pending += Math.min(now - last, 100) * (fast ? 2 : 1);
   last = now;
-  if (!menu.hidden) pending = 0; // o menu pausa o jogo
+  if (!menu.hidden || sideways.matches) pending = 0; // o menu e o celular deitado pausam o jogo
   while (pending >= STEP) { world.step(); pending -= STEP; }
 
   const left = remaining();

@@ -1,8 +1,8 @@
-# sugar-sugar
+# Doce Traço
 
 Puzzle de física para celular: o açúcar cai, você desenha linhas com o dedo e leva cada cor até a caneca certa. Inspirado na série *sugar, sugar*, de Bart Bonte.
 
-**Status:** 36 fases jogáveis (28 da cozinha e 8 de Natal), com todas as mecânicas planejadas. Falta avaliar em celulares reais.
+**Status:** completo e pronto para deploy web: 36 fases (28 da cozinha e 8 de Natal), estrelas, som e progresso salvo. Falta avaliar em celulares reais.
 
 ## Rodar
 
@@ -24,5 +24,6 @@ Abra com `#fps` no fim do endereço para ver quadros por segundo e número de gr
 | [docs/02-mecanicas.md](docs/02-mecanicas.md) | Regras do jogo e como a física do açúcar deve funcionar |
 | [docs/04-fases.md](docs/04-fases.md) | As fases, a curva de dificuldade medida e como criar uma nova |
 | [docs/03-mvp.md](docs/03-mvp.md) | Escopo do MVP, stack, level 1, critérios de aceite e roadmap |
+| [docs/05-deploy.md](docs/05-deploy.md) | Como publicar o site |
 
-`sugar-sugar` é nome de trabalho. Veja [cuidados com propriedade intelectual](docs/01-pesquisa.md#propriedade-intelectual).
+O repositório mantém o nome de trabalho, `sugar-sugar`. Veja [cuidados com propriedade intelectual](docs/01-pesquisa.md#propriedade-intelectual).

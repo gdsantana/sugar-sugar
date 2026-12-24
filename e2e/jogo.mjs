@@ -117,7 +117,9 @@ async function play(width, height, first, last) {
   await page.reload();
   assert.equal(await level(page), first === 1 ? label(last + 1) : label(1), "volta na primeira fase não vencida");
   await page.locator("#menu").tap();
-  assert.equal(await page.locator('#list [aria-label*="concluído com 3"]').count(), chosen.length, "progresso salvo");
+  await page.locator("#levels").waitFor({ state: "visible" });
+  const saved = await page.evaluate(() => localStorage.getItem("sugar-sugar:progresso"));
+  assert.equal(await page.locator('#list [aria-label*="concluído com 3"]').count(), chosen.length, `progresso salvo: ${saved}`);
   await shot("menu-progresso");
   assert.deepEqual(errors, []);
   await ctx.close();
