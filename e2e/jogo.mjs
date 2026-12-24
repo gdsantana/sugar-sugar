@@ -74,7 +74,12 @@ async function controls(width, height) {
   await page.locator("#levels").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const close = await page.locator("#close").boundingBox();
   assert(close.y >= 0 && close.y < 60, "fechar continua visível com o menu rolado");
+  await page.locator("#music").tap();
+  assert.equal(await page.locator("#music").getAttribute("aria-pressed"), "false", "música desliga");
+  assert.match(await page.evaluate(() => localStorage.getItem("sugar-sugar:som")), /"music":false/);
   await page.locator("#close").tap();
+  await page.locator("#speed").tap();
+  assert.equal(await page.locator("#speed").getAttribute("aria-pressed"), "true", "2x liga");
   assert(await page.locator("#levels").isHidden(), "fechar volta ao jogo");
   assert.deepEqual(errors, []);
   await ctx.close();

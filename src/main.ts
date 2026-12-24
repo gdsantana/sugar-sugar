@@ -1,4 +1,5 @@
 import "./style.css";
+import { Sound, type Channel } from "./audio/sound";
 import { bindPointer } from "./input/pointer";
 import { levels, numberOf, packOf, packs } from "./levels";
 import type { Level, Point } from "./levels/types";
@@ -20,6 +21,7 @@ const fps = $("fps");
 
 const renderer = new Renderer(canvas);
 const progress = new Progress();
+const sound = new Sound();
 const star = (on: boolean) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"${on ? ' class="on"' : ""}><path d="M12 1.8l3.1 6.7 7.3.9-5.4 5 1.4 7.2L12 18l-6.4 3.6 1.4-7.2-5.4-5 7.3-.9z"/></svg>`;
 const starRow = (n: number) =>
@@ -34,6 +36,11 @@ let wonAt: number | null = null;
 let lostAt: number | null = null;
 /** Estrelas mostradas no topo, para só redesenhar quando mudam. */
 let shown = -1;
+let fast = false;
+/** Para saber, a cada quadro, o que caiu nas canecas desde o anterior. */
+let filled = 0;
+let toGo = 0;
+const remaining = () => world.cups.reduce((sum, c) => sum + c.remaining, 0);
 
 const refresh = () => {
   undo.disabled = !world.canUndo;
@@ -65,8 +72,10 @@ function start(chosen = level) {
   const { theme } = packOf(level);
   document.body.dataset.theme = theme;
   renderer.setTheme(theme);
+  sound.setTheme(theme);
   $("level").textContent = `${theme === "natal" ? "Natal" : "Level"} ${numberOf(level)}`;
-  $("name").textContent = level.name;
+  filled = 0;
+  toGo = remaining();
   hint.textContent = level.hint?.text ?? "";
   gravity.hidden = !level.gravity;
   placeAll();
@@ -134,8 +143,18 @@ bindPointer(canvas, {
     refresh();
   },
 });
-undo.addEventListener("click", () => { if (!world.won && !world.lost) { world.undo(); refresh(); } });
-gravity.addEventListener("click", () => { if (!world.won && !world.lost) { world.flip(); refresh(); } });
+undo.addEventListener("click", () => { if (!world.won && !world.lost) { world.undo(); sound.undo(); refresh(); } });
+gravity.addEventListener("click", () => { if (!world.won && !world.lost) { world.flip(); sound.flip(world.gravity < 0); refresh(); } });
+$("speed").addEventListener("click", () => {
+  fast = !fast;
+  $("speed").setAttribute("aria-pressed", String(fast));
+});
+for (const channel of ["music", "effects"] as Channel[]) {
+  const button = $(channel);
+  const show = () => button.setAttribute("aria-pressed", String(sound.on[channel]));
+  button.addEventListener("click", () => { sound.toggle(channel); show(); });
+  show();
+}
 $("retry").addEventListener("click", () => start());
 $("restart").addEventListener("click", () => start());
 $("again").addEventListener("click", () => start());
@@ -161,18 +180,27 @@ let since = last;
 
 function frame(now: number) {
   // Aba em segundo plano ou travada: não tenta recuperar o tempo perdido.
-  pending += Math.min(now - last, 100);
+  pending += Math.min(now - last, 100) * (fast ? 2 : 1);
   last = now;
   if (!menu.hidden) pending = 0; // o menu pausa o jogo
   while (pending >= STEP) { world.step(); pending -= STEP; }
+
+  const left = remaining();
+  if (left < toGo) sound.grain(1 - left / world.cups.reduce((sum, c) => sum + c.target, 0));
+  toGo = left;
+  const full = world.cups.filter((c) => c.remaining === 0).length;
+  if (full > filled && !world.won) sound.cup();
+  filled = full;
 
   if (world.won && wonAt === null) {
     wonAt = now;
     world.endStroke();
     refresh();
-    progress.complete(level.id, starsFor(world.drawn, level.par));
+    const stars = starsFor(world.drawn, level.par);
+    progress.complete(level.id, stars);
+    sound.win(stars);
   }
-  if (world.lost && lostAt === null) { lostAt = now; world.endStroke(); }
+  if (world.lost && lostAt === null) { lostAt = now; world.endStroke(); sound.lose(); }
   if (lostAt !== null && lose.hidden && menu.hidden && now - lostAt > 900) {
     lose.hidden = false;
     $("retry").focus({ preventScroll: true });
@@ -180,7 +208,7 @@ function frame(now: number) {
   if (wonAt !== null && win.hidden && menu.hidden && now - wonAt > 700) showWin();
   renderer.draw(world, now / 1000);
   // Para o teste de tela saber quando uma caneca encheu.
-  canvas.dataset.full = String(world.cups.filter((c) => c.remaining === 0).length);
+  canvas.dataset.full = String(full);
 
   // Medidor para testar em celular de verdade: abrir com #fps no fim do endereço.
   frames++;
