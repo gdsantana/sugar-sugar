@@ -10,7 +10,7 @@ Cada item indica a origem: **[orig]** vem dos jogos de referência; **[decisão]
 4. Grão que entra na caneca some e o contador diminui 1. [orig]
 5. Todas as canecas em 0: fase vencida. [orig]
 
-Não há derrota nas fases básicas: errou, desfaz ou reinicia.
+Só há derrota nas fases com caneca exclusiva. Nas outras, errou, desfaz ou reinicia.
 
 ## Elementos
 
@@ -23,11 +23,12 @@ Não há derrota nas fases básicas: errou, desfaz ou reinicia.
 | Várias canecas e bicos | A fase termina quando todas chegam a 0 | Feito (fase 3) |
 | Filtro de cor | Grão que atravessa muda de cor | Feito (fase 4) |
 | Caneca colorida | Só conta grãos da sua cor | Feito (fase 4) |
-| Botão de gravidade | Inverte cima e baixo | Pós-MVP |
-| Tela contínua | O que cai embaixo volta por cima, na mesma coluna | Pós-MVP |
-| Teletransporte | Entra em um ponto, sai em outro | Pós-MVP |
-| Caneca exclusiva | Grão errado perde a fase | Pós-MVP |
-| Fase de apagar | Remove linhas em vez de desenhar | Pós-MVP |
+| Botão de gravidade | Inverte cima e baixo; o açúcar recomeça devagar | Feito |
+| Caneca de boca para baixo | Recebe o açúcar que sobe | Feito |
+| Tela contínua | O que cai embaixo volta por cima, na mesma coluna e cor | Feito |
+| Portal | Só de ida: entra na faixa cheia, sai na vazada, com a mesma cor | Feito |
+| Caneca exclusiva | Borda listrada; um grão errado perde a fase | Feito |
+| Fase de apagar | O dedo apaga as linhas da fase; desfazer devolve | Feito |
 
 Todos vêm das referências. Regras que as fontes não esclarecem e que decidimos assim:
 
@@ -37,6 +38,8 @@ Todos vêm das referências. Regras que as fontes não esclarecem e que decidimo
 - **Caneca branca:** só conta açúcar branco, como qualquer outra cor.
 - **Vários filtros no caminho:** vale o último. As cores não se misturam.
 - **Linha sobre filtro:** permitida; o açúcar que escorre por ela também é tingido.
+- **Tela contínua:** o bico para em 1.000 grãos, porque o açúcar nunca vai embora. Nas outras fases o limite é 6.000.
+- **Portal ocupado na saída:** o grão espera na entrada.
 - **Linha desenhada sobre grãos:** o grão sobe para a célula livre mais próxima; se não houver, some.
 
 ## Cores

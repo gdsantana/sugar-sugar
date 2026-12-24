@@ -1,14 +1,15 @@
 import { COLORS, type SugarColor } from "../levels/colors";
-import type { Cup, Filter } from "../levels/types";
-import { CELL, COLS, LINE_WIDTH, ROWS, SAUCER_H, SAUCER_OUT, WORLD_H, WORLD_W } from "../sim/constants";
-import type { CupState, Point, World } from "../sim/world";
+import type { Cup, Filter, Portal } from "../levels/types";
+import { BAND_H, CELL, ERASE_RADIUS, COLS, LINE_WIDTH, ROWS, SAUCER_H, SAUCER_OUT, WORLD_H, WORLD_W } from "../sim/constants";
+import type { Point } from "../levels/types";
+import type { CupState, Stroke, World } from "../sim/world";
 
 const FONT = '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif';
 const C = {
-  wall: "#0f4a50", light: "#175a60", outside: "#0b3a3f",
+  wall: "#0f4a50", light: "#175a60", outside: "#0b3a3f", awning: "#125359",
   wood: "#c26a4a", woodLight: "#e08c69", woodShade: "#96492f",
-  line: "#ffb454", cream: "#fff6e6", creamShade: "#e9d6b8", ink: "#0b3337",
-  glass: "#5fa3a6", glassLight: "#a9d3d2", chrome: "#dfe9e8", chromeShade: "#9db7b8",
+  line: "#ffb454", chalk: "#8fe0da", cream: "#fff6e6", creamShade: "#e9d6b8", ink: "#0b3337",
+  glass: "#5fa3a6", glassLight: "#a9d3d2", chrome: "#dfe9e8", chromeShade: "#9db7b8", danger: "#d7263d",
 };
 interface Paint { cup: string; shade: string; fill: string; grains: string[] }
 /** Cada cor tem também um símbolo (drawSymbol), para não depender só do matiz. */
@@ -24,6 +25,10 @@ const SHADES = Uint32Array.from(COLORS.flatMap((c) => PAINT[c].grains), (hex) =>
   const n = parseInt(hex.slice(1), 16);
   return (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
 });
+/** Altura das ondas do toldo, no topo do mundo. */
+const AWNING = 10;
+/** Uma cor por par de portais. */
+const PORTALS = ["#ffd84d", "#c9a7ff", "#ff9a5c"];
 /** Por quantos passos a caneca acusa açúcar da cor errada. */
 const WRONG_STEPS = 12;
 
@@ -79,11 +84,17 @@ export class Renderer {
 
     this.drawWindowLight();
     this.drawSolids(world);
-    this.drawStrokes(world);
+    this.drawStrokes(world.fixed, world.level.erase ? C.chalk : C.woodLight);
+    this.drawStrokes(world.strokes, C.line);
     for (const f of world.level.filters ?? []) this.drawFilter(f);
+    world.level.portals?.forEach((p, i) => this.drawPortal(p, PORTALS[i % PORTALS.length], world.gravity));
     this.drawGrains(world);
-    for (const e of world.level.emitters) this.drawPourer(e.x, e.y);
+    this.drawAwning();
+    if (world.level.wrap) this.drawWrapMarks(world.gravity);
+    for (const e of world.level.emitters) this.drawPourer(e.x, e.y, world.gravity);
     world.level.cups.forEach((c, i) => this.drawCup(c, world.cups[i], world.tick, time));
+
+    if (world.level.erase && world.cursor) this.drawEraser(world.cursor);
 
     // Em telas largas, o que passa das laterais do mundo não faz parte do jogo.
     if (this.offsetX > 1) {
@@ -113,13 +124,24 @@ export class Renderer {
     }
   }
 
+  /** Toldo listrado: marca onde o mundo termina e cobre a sobra das telas altas. */
+  private drawAwning() {
+    const { ctx } = this;
+    const top = -this.offsetY / this.scale - 1;
+    const w = 30;
+    for (let x = 0, i = 0; x < WORLD_W; x += w, i++) {
+      ctx.fillStyle = i % 2 ? C.awning : C.outside;
+      ctx.beginPath();
+      ctx.moveTo(x, top); ctx.lineTo(x + w, top); ctx.lineTo(x + w, 0);
+      ctx.ellipse(x + w / 2, 0, w / 2, AWNING, 0, 0, Math.PI);
+      ctx.fill();
+    }
+  }
+
   /** Prateleiras e paredes de madeira, com luz vindo de cima e da esquerda. */
   private drawSolids(world: World) {
     const { ctx } = this;
-    for (const r of world.level.solids) {
-      // Em telas altas sobra espaço acima do mundo: o que encosta no topo sobe até a borda.
-      const above = r.y === 0 ? this.offsetY / this.scale : 0;
-      const { x, w } = r, y = r.y - above, h = r.h + above;
+    for (const { x, y, w, h } of world.level.solids) {
       ctx.fillStyle = C.wood; ctx.fillRect(x, y, w, h);
       ctx.fillStyle = C.woodShade;
       if (w > h) ctx.fillRect(x, y + h - 4, w, 4); else ctx.fillRect(x + w - 4, y, 4, h);
@@ -128,13 +150,13 @@ export class Renderer {
     }
   }
 
-  private drawStrokes(world: World) {
+  private drawStrokes(strokes: Stroke[], color: string) {
     const { ctx } = this;
-    ctx.strokeStyle = C.line;
+    ctx.strokeStyle = color;
     ctx.lineWidth = LINE_WIDTH;
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.beginPath();
-    for (const s of world.strokes) {
+    for (const s of strokes) {
       for (const run of s.runs) {
         ctx.moveTo(run[0].x, run[0].y);
         ctx.lineTo(run[0].x, run[0].y);
@@ -155,8 +177,11 @@ export class Renderer {
   }
 
   /** Açucareiro de balcão virado para baixo; (x, y) é a ponta do bico. */
-  private drawPourer(x: number, y: number) {
+  private drawPourer(x: number, y: number, gravity: number) {
     const { ctx } = this;
+    ctx.save();
+    // Com a gravidade invertida, o açucareiro fica em pé.
+    ctx.translate(0, y); ctx.scale(1, gravity); ctx.translate(0, -y);
     const shape = (pts: number[][], fill: string) => {
       ctx.fillStyle = fill;
       ctx.beginPath();
@@ -176,6 +201,7 @@ export class Renderer {
     shape([[4, -22], [22, -22], [17, -13], [4, -13]], C.chromeShade);
     shape([[-8, -13], [8, -13], [5, 0], [-5, 0]], C.chrome);
     shape([[1, -13], [8, -13], [5, 0], [1, 0]], C.chromeShade);
+    ctx.restore();
   }
 
   /** Faixa de calda translúcida: o açúcar passa e sai tingido. */
@@ -192,6 +218,44 @@ export class Renderer {
     for (let sx = x + 10; sx <= x + w - 8; sx += 20) this.drawSymbol(color, sx, y + h / 2, 3.2, p.cup);
   }
 
+  /** Entrada cheia, saída vazada; as setas apontam para onde o açúcar vai. */
+  private drawPortal({ from, to, w }: Portal, color: string, gravity: number) {
+    const { ctx } = this;
+    for (const [p, entry] of [[from, true], [to, false]] as const) {
+      ctx.fillStyle = entry ? color : C.outside;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(p.x + 1, p.y + 1, w - 2, BAND_H - 2, BAND_H / 2 - 1); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = entry ? C.ink : color;
+      for (let x = p.x + 13; x <= p.x + w - 10; x += 16) this.drawChevron(x, p.y + BAND_H / 2, gravity);
+    }
+  }
+
+  private drawChevron(x: number, y: number, gravity: number) {
+    const { ctx } = this;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - 2 * gravity); ctx.lineTo(x, y + 2 * gravity); ctx.lineTo(x + 4, y - 2 * gravity);
+    ctx.stroke();
+  }
+
+  /** Bordas de cima e de baixo ligadas. */
+  private drawWrapMarks(gravity: number) {
+    this.ctx.strokeStyle = PORTALS[0];
+    for (let x = 20; x < WORLD_W; x += 40) {
+      this.drawChevron(x, WORLD_H - 6, gravity);
+      this.drawChevron(x, 6 + AWNING, gravity);
+    }
+  }
+
+  private drawEraser({ x, y }: Point) {
+    const { ctx } = this;
+    ctx.strokeStyle = C.cream;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, ERASE_RADIUS + 3, 0, Math.PI * 2); ctx.stroke();
+  }
+
   private drawSymbol(color: SugarColor, x: number, y: number, r: number, fill: string) {
     if (color === "branco") return;
     const { ctx } = this;
@@ -205,12 +269,14 @@ export class Renderer {
 
   private drawCup(cup: Cup, state: CupState, tick: number, time: number) {
     const { ctx } = this;
-    const { x, y, w, h, color = "branco" } = cup;
+    const { x, y, w, h, color = "branco", flip, strict } = cup;
     const { remaining, target, wrongAt } = state;
     const full = 1 - remaining / target;
     const paint = PAINT[color];
     const wrong = remaining > 0 && wrongAt >= 0 && tick - wrongAt < WRONG_STEPS;
-    if (remaining === 0) this.drawSteam(x + w / 2, y - 8, time);
+    if (remaining === 0 && !flip) this.drawSteam(x + w / 2, y - 8, time);
+    ctx.save();
+    if (flip) { ctx.translate(0, 2 * y + h); ctx.scale(1, -1); }
     // alça
     ctx.strokeStyle = paint.shade;
     ctx.lineWidth = 7;
@@ -221,22 +287,33 @@ export class Renderer {
     ctx.fillStyle = paint.cup; ctx.fillRect(x, y, w, h);
     ctx.fillStyle = paint.fill; ctx.fillRect(x, y + h * (1 - full), w, h * full);
     ctx.fillStyle = "rgba(120, 70, 10, .16)"; ctx.fillRect(x + w - 11, y, 11, h);
+    if (strict) {
+      // Borda listrada: caneca exclusiva.
+      ctx.fillStyle = "#fff"; ctx.fillRect(x, y, w, 8);
+      ctx.fillStyle = C.danger;
+      for (let i = 0; i < w; i += 12) {
+        ctx.beginPath();
+        ctx.moveTo(x + i, y + 8); ctx.lineTo(x + i + 6, y); ctx.lineTo(x + i + 12, y); ctx.lineTo(x + i + 6, y + 8);
+        ctx.fill();
+      }
+    }
     ctx.restore();
     // pires
     ctx.fillStyle = paint.shade;
     ctx.beginPath(); ctx.roundRect(x - SAUCER_OUT, y + h, w + 2 * SAUCER_OUT, SAUCER_H, [1, 1, 5, 5]); ctx.fill();
+    ctx.restore();
 
     ctx.fillStyle = C.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     if (remaining > 0) {
       // Com símbolo em cima, o número desce um pouco.
-      const down = color === "branco" ? 2 : 9;
-      this.drawSymbol(color, x + w / 2 - 2, y + 11, 5, C.ink);
+      const down = color === "branco" ? (strict ? 6 : 2) : strict ? 12 : 9;
+      this.drawSymbol(color, x + w / 2 - 2, y + (strict ? 16 : 11), 5, C.ink);
       ctx.fillStyle = C.ink;
       ctx.font = `27px ${FONT}`;
       ctx.fillText(String(remaining), x + w / 2 - 2, y + h / 2 + down);
-      if (wrong) this.drawWrong(x + w / 2, y - 16);
+      if (wrong) this.drawWrong(x + w / 2, flip ? y + h + 16 : y - 16);
     } else {
       ctx.strokeStyle = C.ink;
       ctx.lineWidth = 6;
@@ -252,7 +329,7 @@ export class Renderer {
   /** Aviso de açúcar da cor errada. */
   private drawWrong(x: number, y: number) {
     const { ctx } = this;
-    ctx.fillStyle = "#d7263d";
+    ctx.fillStyle = C.danger;
     ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 3;

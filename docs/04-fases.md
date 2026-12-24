@@ -21,6 +21,21 @@ Definidas como dados em `src/levels/index.ts`. Todas são desenho próprio.
 | 15 | Três destinos | Branco, rosa e verde, com obstáculo | 0% | 98% | 80% | 3 |
 | 16 | Três sabores | Três cores, todas fora de lugar | 0% | 100% | 100% | 5 |
 
+| # | Nome | O que ensina | Meta |
+|---|---|---|---|
+| 17 | De ponta-cabeça | Inverter a gravidade; caneca de boca para baixo | 1 |
+| 18 | Sobe e desce | Usar os dois sentidos | 2 |
+| 19 | Banho de cor | Subir para tingir e descer para encher | 1 |
+| 20 | Volta ao mundo | O que cai embaixo volta por cima | 1 |
+| 21 | Segunda volta | Tingir na primeira volta, encher na segunda | 2 |
+| 22 | Portal | Atravessar uma parede | 2 |
+| 23 | Lados trocados | Dois portais cruzados e dois filtros | 1 |
+| 24 | Só rosa, por favor | Caneca exclusiva | 1 |
+| 25 | Apague | O dedo apaga em vez de desenhar | 1 |
+| 26 | Um corte só | Abrir tudo com um gesto | 1 |
+| 27 | Comporta | Apagar o certo e deixar o resto | 2 |
+| 28 | Banquete | Três canecas, duas cores e gravidade | 2 |
+
 ## Como a dificuldade foi medida
 
 `FASE=3 npm run dificuldade` joga a fase na simulação:
@@ -62,6 +77,6 @@ Cada fase tem uma meta de linhas, `par`:
 1. Acrescente em `src/levels/index.ts`, com `id` na sequência e a meta `par`. Mundo de 360×640.
 2. Canecas a pelo menos 24 unidades das bordas; bico com `y` ≥ 120, para não ficar sob os botões em telas baixas.
 3. Ponha uma solução em `test/solutions.ts`.
-   Um número N na lista espera mais uma caneca encher e desfaz as últimas N linhas.
+   Os passos possíveis (traço, desfazer, girar, esperar) estão descritos no tipo `Step`.
 4. `npm test` confere que a solução vence com 5 sementes e que nenhuma caneca recebe açúcar sem desenho.
 5. Meça a dificuldade e atualize a tabela acima.

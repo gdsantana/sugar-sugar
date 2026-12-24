@@ -61,6 +61,21 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 .stars svg.on { fill: var(--star, var(--caramel)); opacity: 1; }
 #stars { font-size: 16px; margin-left: 2px; }
 
+#gravity {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  translate: -50% -50%;
+  padding: 13px;
+  border-radius: 50%;
+  background: var(--caramel);
+  color: var(--ink);
+  box-shadow: 0 4px 0 #b9741f;
+  transition: rotate .25s;
+}
+#gravity:active { box-shadow: none; }
+#gravity.up { rotate: 180deg; box-shadow: 0 -4px 0 #b9741f; }
+
 #hint {
   position: absolute;
   max-width: 7.6em;
@@ -80,7 +95,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
   pointer-events: none;
 }
 
-#win {
+#win, #lose {
   position: absolute;
   left: 50%;
   top: 27%;
@@ -94,15 +109,15 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
   box-shadow: 0 10px 0 #0b3a3f;
   animation: pop .32s cubic-bezier(.2, 1.5, .5, 1);
 }
-#win h2 { margin: 0; font-size: 42px; line-height: 1.05; font-weight: 400; }
-#win p { margin: 6px 0 16px; line-height: 1.25; }
+#win h2, #lose h2 { margin: 0; font-size: 42px; line-height: 1.05; font-weight: 400; }
+#win p, #lose p { margin: 6px 0 16px; line-height: 1.25; }
 #win-stars { margin-top: 6px; font-size: 52px; --star: #f59a23; }
 #win-stars svg.on { animation: pop .4s cubic-bezier(.2, 1.7, .5, 1) backwards; }
 #win-stars svg:nth-child(1) { animation-delay: .15s; }
 #win-stars svg:nth-child(2) { animation-delay: .35s; }
 #win-stars svg:nth-child(3) { animation-delay: .55s; }
-#win button { width: 100%; min-height: 52px; border-radius: 26px; background: var(--caramel); font-size: 21px; }
-#win button:active { background: #f59f33; }
+#win button, #lose button { width: 100%; min-height: 52px; border-radius: 26px; background: var(--caramel); font-size: 21px; }
+#win button:active, #lose button:active { background: #f59f33; }
 #win #again { margin-top: 8px; min-height: 46px; background: none; font-size: 18px; }
 #win #again:active { background: #f1e2c6; }
 
@@ -125,4 +140,4 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.6; strok
 #levels li .stars { margin-top: 3px; font-size: 17px; }
 #levels li b { font-weight: 400; font-size: 15px; line-height: 1.15; }
 @keyframes pop { from { scale: .7; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #win, #win-stars svg.on { animation: none; } #hint { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #win, #lose, #win-stars svg.on { animation: none; } #hint, #gravity { transition: none; } }

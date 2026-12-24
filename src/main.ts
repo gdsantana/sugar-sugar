@@ -1,7 +1,7 @@
 import "./style.css";
 import { bindPointer } from "./input/pointer";
 import { levels } from "./levels";
-import type { Level } from "./levels/types";
+import type { Level, Point } from "./levels/types";
 import { Progress } from "./progress";
 import { Renderer } from "./render/renderer";
 import { STEPS_PER_SECOND, WORLD_W } from "./sim/constants";
@@ -13,6 +13,8 @@ const canvas = $<HTMLCanvasElement>("game");
 const undo = $<HTMLButtonElement>("undo");
 const hint = $("hint");
 const win = $("win");
+const lose = $("lose");
+const gravity = $("gravity");
 const menu = $("levels");
 const fps = $("fps");
 
@@ -29,40 +31,51 @@ let level = levels.find((l) => !progress.stars(l.id)) ?? levels[0];
 let world: World;
 /** Instante da vitória, em ms; o aviso espera um pouco para se ver a caneca encher. */
 let wonAt: number | null = null;
+let lostAt: number | null = null;
 /** Estrelas mostradas no topo, para só redesenhar quando mudam. */
 let shown = -1;
 
 const refresh = () => {
-  undo.disabled = world.strokes.length === 0;
-  hint.classList.toggle("gone", world.strokes.length > 0);
+  undo.disabled = !world.canUndo;
+  hint.classList.toggle("gone", world.canUndo || world.cursor !== null || world.gravity < 0);
+  gravity.classList.toggle("up", world.gravity < 0);
   // Quantas estrelas ainda dá para ganhar nesta tentativa.
   const n = starsFor(world.drawn, level.par);
   if (n !== shown) $("stars").innerHTML = starRow((shown = n));
 };
 
-function placeHint() {
-  if (!level.hint) return;
-  const { x, y } = renderer.toScreen(level.hint.x, level.hint.y);
-  hint.style.left = `${x}px`;
-  hint.style.top = `${y}px`;
+/** Leva um elemento da página a um ponto do mundo. */
+function place(el: HTMLElement, at?: Point) {
+  if (!at) return;
+  const { x, y } = renderer.toScreen(at.x, at.y);
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+}
+
+function placeAll() {
+  place(hint, level.hint);
+  place(gravity, level.gravity);
 }
 
 function start(chosen = level) {
   level = chosen;
   world = new World(level, Math.floor(Math.random() * 2 ** 32));
-  wonAt = null;
-  win.hidden = menu.hidden = true;
+  wonAt = lostAt = null;
+  win.hidden = lose.hidden = menu.hidden = true;
   $("level").textContent = `Level ${level.id}`;
   $("name").textContent = level.name;
   hint.textContent = level.hint?.text ?? "";
-  placeHint();
+  gravity.hidden = !level.gravity;
+  placeAll();
   refresh();
 }
 
 function showWin() {
   const next = nextOf(level);
   const stars = starsFor(world.drawn, level.par);
-  const lines = (n: number) => `${n} ${n === 1 ? "linha" : "linhas"}`;
+  const lines = (n: number) => level.erase
+    ? `${n} ${n === 1 ? "apagada" : "apagadas"}`
+    : `${n} ${n === 1 ? "linha" : "linhas"}`;
   $("win-stars").innerHTML = starRow(stars);
   $("win-text").textContent = stars === MAX_STARS
     ? `Você fez ${lines(world.drawn)}. Perfeito!`
@@ -98,12 +111,12 @@ function showMenu() {
 function resize() {
   renderer.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
   document.body.style.setProperty("--stage-w", `${WORLD_W * renderer.scale}px`);
-  placeHint();
+  placeAll();
 }
 
 bindPointer(canvas, {
   start(x, y) {
-    if (world.won) return;
+    if (world.won || world.lost) return;
     const p = renderer.toWorld(x, y);
     world.beginStroke(p.x, p.y);
     refresh();
@@ -117,7 +130,9 @@ bindPointer(canvas, {
     refresh();
   },
 });
-undo.addEventListener("click", () => { if (!world.won) { world.undo(); refresh(); } });
+undo.addEventListener("click", () => { if (!world.won && !world.lost) { world.undo(); refresh(); } });
+gravity.addEventListener("click", () => { if (!world.won && !world.lost) { world.flip(); refresh(); } });
+$("retry").addEventListener("click", () => start());
 $("restart").addEventListener("click", () => start());
 $("again").addEventListener("click", () => start());
 $("next").addEventListener("click", () => {
@@ -152,6 +167,11 @@ function frame(now: number) {
     world.endStroke();
     refresh();
     progress.complete(level.id, starsFor(world.drawn, level.par));
+  }
+  if (world.lost && lostAt === null) { lostAt = now; world.endStroke(); }
+  if (lostAt !== null && lose.hidden && menu.hidden && now - lostAt > 900) {
+    lose.hidden = false;
+    $("retry").focus({ preventScroll: true });
   }
   if (wonAt !== null && win.hidden && menu.hidden && now - wonAt > 700) showWin();
   renderer.draw(world, now / 1000);

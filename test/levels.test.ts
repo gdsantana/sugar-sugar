@@ -15,13 +15,18 @@ describe.each(levels)("fase $id: $name", (level) => {
   });
 
   it("a solução cumpre a meta de linhas", () => {
-    expect(solutions[level.id].filter((s) => typeof s !== "number").length).toBeLessThanOrEqual(level.par);
+    expect(solutions[level.id].filter(Array.isArray).length).toBeLessThanOrEqual(level.par);
   });
 
   it("não se resolve sozinha: nenhuma caneca recebe açúcar sem desenho", () => {
     const w = new World(level, 1);
-    for (let i = 0; i < 60 * 60; i++) w.step();
-    expect(w.cups.map((c) => c.remaining)).toEqual(level.cups.map((c) => c.target));
+    for (let i = 0; i < 60 * 60; i++) {
+      w.step();
+      if (level.gravity && i % 600 === 599) w.flip();
+    }
+    expect(w.won).toBe(false);
+    // Sem mexer em nada, nenhuma caneca deveria sequer começar a encher.
+    if (!level.gravity) expect(w.cups.map((c) => c.remaining)).toEqual(level.cups.map((c) => c.target));
   });
 
   it("cabe na tela, com as canecas longe das bordas", () => {

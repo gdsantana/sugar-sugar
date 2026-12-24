@@ -21,6 +21,9 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.400M19.5 3.5v4.300h-4.300"/></svg>
   </button>
 </header>
+<button id="gravity" type="button" aria-label="Inverter a gravidade" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg>
+</button>
 <p id="hint"></p>
 <output id="fps" hidden></output>
 <section id="win" role="dialog" aria-labelledby="win-title" hidden>
@@ -29,6 +32,11 @@
   <p id="win-text"></p>
   <button id="next" type="button"></button>
   <button id="again" type="button">Jogar de novo</button>
+</section>
+<section id="lose" role="dialog" aria-labelledby="lose-title" hidden>
+  <h2 id="lose-title">Misturou!</h2>
+  <p>A caneca listrada não aceita nem um grão de outra cor.</p>
+  <button id="retry" type="button">Tentar de novo</button>
 </section>
 <section id="levels" role="dialog" aria-labelledby="levels-title" hidden>
   <div>

@@ -16,11 +16,11 @@ it.runIf(id)("dificuldade", () => {
     return `${Math.round((100 * won) / n)}%`;
   };
   const shaky = (e: number) => () =>
-    solutions[id].map((p) => typeof p === "number" ? p : p.map(([x, y]) => [x + (rnd() * 2 - 1) * e, y + (rnd() * 2 - 1) * e] as [number, number]));
+    solutions[id].map((p) => !Array.isArray(p) ? p : p.map(([x, y]) => [x + (rnd() * 2 - 1) * e, y + (rnd() * 2 - 1) * e] as [number, number]));
   // Uma linha reta que começa perto de um fluxo e termina em qualquer lugar.
   const lucky = (): Path[] => {
     const e = level.emitters[Math.floor(rnd() * level.emitters.length)];
     return [[[e.x + (rnd() - 0.5) * 60, 140 + rnd() * 360], [20 + rnd() * 320, 160 + rnd() * 400]]];
   };
-  console.log(`fase ${id} | sorte ${rate(100, lucky)} | tremor 6: ${rate(40, shaky(6))} | tremor 12: ${rate(40, shaky(12))} | traços ${solutions[id].filter((s) => typeof s !== "number").length}`);
+  console.log(`fase ${id} | sorte ${rate(100, lucky)} | tremor 6: ${rate(40, shaky(6))} | tremor 12: ${rate(40, shaky(12))} | traços ${solutions[id].filter(Array.isArray).length}`);
 }, 300_000);

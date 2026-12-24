@@ -1,8 +1,14 @@
-/** Um jeito de vencer cada fase: lista de traços, cada um com seus pontos. */
-export type Path = [number, number][];
-/** Um número N espera mais uma caneca encher e desfaz as últimas N linhas. */
-export type Step = Path | number;
+import type { Path } from "../src/levels/types";
+export type { Path };
 
+/**
+ * Um passo da solução: um traço; um número N, que espera mais uma caneca encher e
+ * desfaz as últimas N linhas; "girar", que inverte a gravidade; `{ s }`, que espera
+ * s segundos; ou "cheia", que espera mais uma caneca encher.
+ */
+export type Step = Path | number | "girar" | "cheia" | { s: number };
+
+/** Um jeito de vencer cada fase, dentro da meta. */
 export const solutions: Record<number, Step[]> = {
   1: [[[80, 290], [262, 470]]],
   2: [[[295, 190], [165, 268], [78, 440]]],
@@ -28,4 +34,16 @@ export const solutions: Record<number, Step[]> = {
     [[40, 180], [180, 270]], [[205, 350], [66, 470]], 2,
     [[40, 150], [302, 282]], [[325, 360], [182, 475]],
   ],
+  17: [[[80, 300], [276, 168]], "girar"],
+  18: [[[165, 420], [268, 500]], "cheia", [[195, 230], [92, 160]], "girar"],
+  19: [[[215, 436], [118, 512]], "girar", { s: 6 }, "girar"],
+  20: [[[60, 90], [262, 180]]],
+  21: [[[60, 420], [240, 505]], [[225, 90], [298, 150]]],
+  22: [[[60, 260], [130, 350]], [[215, 340], [300, 440]]],
+  23: [[[62, 270], [180, 160], [298, 270]]],
+  24: [[[90, 290], [180, 190], [268, 290]]],
+  25: [[[165, 325], [195, 325]]],
+  26: [[[100, 195], [100, 440]]],
+  27: [[[50, 440], [310, 440]], [[165, 288], [195, 288]]],
+  28: [[[82, 490], [180, 402], [275, 462]], "cheia", "cheia", [[200, 252], [90, 190]], "girar"],
 };

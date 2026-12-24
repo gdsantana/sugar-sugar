@@ -1,12 +1,5 @@
-import type { SugarColor } from "./colors";
-import type { Cup, Filter, Level, Rect } from "./types";
-
-const cup = (x: number, y: number, target = 100, color?: SugarColor): Cup => ({ x, y, w: 60, h: 56, target, color });
-const filter = (color: SugarColor, x: number, y: number, w = 80): Filter => ({ x, y, w, h: 14, color });
-/** Prateleira. */
-const shelf = (x: number, y: number, w: number): Rect => ({ x, y, w, h: 12 });
-/** Parede vertical, de y0 a y1. */
-const wall = (x: number, y0: number, y1: number): Rect => ({ x, y: y0, w: 12, h: y1 - y0 });
+import { cup, filter, shelf, wall } from "./build";
+import type { Level } from "./types";
 
 /** Em ordem de dificuldade. Cada fase acrescenta uma ideia; veja docs/04-fases.md. */
 export const levels: Level[] = [
@@ -121,5 +114,113 @@ export const levels: Level[] = [
     cups: [cup(34, 500, 100, "limao"), cup(150, 500, 100, "mirtilo"), cup(266, 500, 100, "morango")],
     solids: [],
     filters: [filter("morango", 20, 300), filter("limao", 140, 300), filter("mirtilo", 260, 300)],
+  },
+  {
+    id: 17, name: "De ponta-cabeça", par: 1,
+    emitters: [{ x: 100, y: 420, rate: 40 }],
+    cups: [cup(250, 90, 100, undefined, { flip: true })],
+    solids: [],
+    gravity: { x: 290, y: 540 },
+    hint: { text: "O botão inverte a gravidade", x: 170, y: 440 },
+  },
+  {
+    id: 18, name: "Sobe e desce", par: 2,
+    emitters: [{ x: 180, y: 330, rate: 40 }],
+    cups: [cup(60, 90, 100, undefined, { flip: true }), cup(240, 520)],
+    solids: [],
+    gravity: { x: 60, y: 480 },
+  },
+  {
+    id: 19, name: "Banho de cor", par: 1,
+    emitters: [{ x: 180, y: 370, rate: 40 }],
+    cups: [cup(84, 530, 100, "morango")],
+    solids: [shelf(110, 120, 140)],
+    filters: [filter("morango", 130, 230, 100)],
+    gravity: { x: 300, y: 480 },
+    hint: { text: "Suba, tinja e desça", x: 236, y: 290 },
+  },
+  {
+    id: 20, name: "Volta ao mundo", par: 1,
+    emitters: [{ x: 80, y: 360, rate: 40 }],
+    cups: [cup(230, 200)],
+    solids: [],
+    wrap: true,
+    hint: { text: "O que cai embaixo volta por cima", x: 150, y: 350 },
+  },
+  {
+    id: 21, name: "Segunda volta", par: 2,
+    emitters: [{ x: 80, y: 300, rate: 40 }],
+    cups: [cup(270, 200, 100, "morango")],
+    solids: [],
+    filters: [filter("morango", 200, 540, 90)],
+    wrap: true,
+  },
+  {
+    id: 22, name: "Portal", par: 2,
+    emitters: [{ x: 80, y: 120, rate: 40 }],
+    cups: [cup(270, 500)],
+    solids: [wall(180, 0, 640)],
+    portals: [{ from: { x: 96, y: 420 }, to: { x: 200, y: 220 }, w: 74 }],
+    hint: { text: "O portal leva ao outro lado", x: 206, y: 270 },
+  },
+  {
+    id: 23, name: "Lados trocados", par: 1,
+    emitters: [{ x: 180, y: 120, rate: 40 }],
+    cups: [cup(30, 520, 100, "limao"), cup(270, 520, 100, "morango")],
+    solids: [],
+    filters: [filter("limao", 25, 440, 70), filter("morango", 265, 440, 70)],
+    portals: [
+      { from: { x: 25, y: 300 }, to: { x: 265, y: 380 }, w: 70 },
+      { from: { x: 265, y: 300 }, to: { x: 25, y: 380 }, w: 70 },
+    ],
+  },
+  {
+    id: 24, name: "Só rosa, por favor", par: 1,
+    emitters: [{ x: 180, y: 120, rate: 40 }],
+    cups: [cup(60, 500, 100, "morango", { strict: true }), cup(240, 500)],
+    solids: [],
+    filters: [filter("morango", 60, 340, 60)],
+    hint: { text: "Um grão errado na caneca listrada e acabou", x: 204, y: 180 },
+  },
+  {
+    id: 25, name: "Apague", par: 1,
+    emitters: [{ x: 180, y: 120, rate: 40 }],
+    cups: [cup(150, 500)],
+    solids: [],
+    lines: [[[100, 250], [180, 330], [260, 250]]],
+    erase: true,
+    hint: { text: "Agora o dedo apaga", x: 90, y: 390 },
+  },
+  {
+    id: 26, name: "Um corte só", par: 1,
+    emitters: [{ x: 100, y: 120, rate: 40 }],
+    cups: [cup(70, 500)],
+    solids: [shelf(200, 330, 100)],
+    lines: [[[60, 190], [260, 300]], [[50, 330], [170, 330]], [[50, 420], [170, 420]]],
+    erase: true,
+  },
+  {
+    id: 27, name: "Comporta", par: 2,
+    emitters: [{ x: 180, y: 120, rate: 40 }],
+    cups: [cup(60, 520, 100, "morango"), cup(230, 520, 100, "limao")],
+    solids: [],
+    filters: [filter("morango", 58, 460, 70), filter("limao", 232, 460, 70)],
+    lines: [
+      [[90, 210], [180, 290], [270, 210]],
+      [[100, 410], [180, 335], [260, 410]],
+      [[56, 438], [134, 438]], [[226, 438], [304, 438]],
+    ],
+    erase: true,
+  },
+  {
+    id: 28, name: "Banquete", par: 2,
+    emitters: [{ x: 180, y: 330, rate: 40 }],
+    cups: [
+      cup(60, 90, 100, "morango", { flip: true }),
+      cup(50, 520), cup(250, 520, 100, "limao"),
+    ],
+    solids: [shelf(150, 170, 120)],
+    filters: [filter("morango", 50, 165), filter("limao", 240, 478)],
+    gravity: { x: 300, y: 300 },
   },
 ];

@@ -14,15 +14,20 @@ const filled = (w: World) => w.cups.filter((c) => c.remaining === 0).length;
 export const play = (level: Level, steps: Step[], seed = 1, limit = 40) => {
   const w = new World(level, seed);
   let ticks = 0;
+  let seen = 0;
   const wait = (done: () => boolean) => {
     while (!done() && ticks < limit * 60) { w.step(); ticks++; }
     return done();
   };
   for (const s of steps) {
-    if (typeof s !== "number") { draw(w, s); continue; }
-    const before = filled(w);
-    if (!wait(() => filled(w) > before)) return -1;
-    for (let i = 0; i < s; i++) w.undo();
+    if (Array.isArray(s)) draw(w, s);
+    else if (s === "girar") w.flip();
+    else if (typeof s === "object") { const until = ticks + s.s * 60; wait(() => ticks >= until); }
+    else {
+      seen++;
+      if (!wait(() => filled(w) >= seen)) return -1;
+      if (typeof s === "number") for (let i = 0; i < s; i++) w.undo();
+    }
   }
   return wait(() => w.won) ? ticks / 60 : -1;
 };

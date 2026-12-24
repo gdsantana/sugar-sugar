@@ -1,22 +1,21 @@
 import { grainOf } from "../levels/colors";
-import type { Level, Rect } from "../levels/types";
+import type { Level, Point, Rect } from "../levels/types";
 import {
-  ACCEL, CELL, COLS, CUP_WALL, LINE_CELLS, MAX_SPEED, MIN_STROKE, ROLL_REACH, ROWS,
-  SAUCER_H, SAUCER_OUT, STEPS_PER_SECOND, WORLD_H, WORLD_W,
+  ACCEL, BAND_H, CELL, COLS, CUP_WALL, ERASE_RADIUS, LINE_CELLS, MAX_GRAINS, MAX_GRAINS_WRAP, MAX_SPEED,
+  MIN_STROKE, ROLL_REACH, ROWS, SAUCER_H, SAUCER_OUT, STEPS_PER_SECOND, WORLD_H, WORLD_W,
 } from "./constants";
 
-export interface Point { x: number; y: number }
-
 export interface Stroke {
-  /** Trechos contínuos: a linha se parte onde não é permitido desenhar. */
+  /** Trechos contínuos, com um ponto por unidade: a linha se parte onde não se desenha ou foi apagada. */
   runs: Point[][];
   /** Células que este traço tornou sólidas, sem repetição. */
   cells: Set<number>;
-  length: number;
 }
 
 export interface CupState {
   cell: Rect;
+  flip: boolean;
+  strict: boolean;
   remaining: number;
   target: number;
   /** Valor do grão que conta. */
@@ -33,6 +32,18 @@ const toCells = (r: Rect): Rect => ({
 const inside = (r: Rect, x: number, y: number) =>
   x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
+/** Pontos de `a` (exclusive) a `b`, a no máximo uma unidade um do outro. */
+function* between(a: Point, b: Point): Generator<Point> {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
+  for (let i = 1; i <= n; i++) yield { x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n };
+}
+
+const distToSegment = (p: Point, a: Point, b: Point) => {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+};
+
 /**
  * Simulação do açúcar. Não conhece DOM nem canvas e é determinística:
  * mesma semente e mesmos comandos nos mesmos passos dão o mesmo resultado.
@@ -42,16 +53,26 @@ export class World {
   readonly grains = new Uint8Array(COLS * ROWS);
   /** Quantos sólidos cobrem a célula. É contagem porque linhas se cruzam e podem ser desfeitas. */
   readonly solid = new Uint16Array(COLS * ROWS);
-  /** Cor que o filtro dá ao grão que entra na célula; 0 = sem filtro. */
-  private readonly tint = new Uint8Array(COLS * ROWS);
+  /** Linhas do jogador. */
   readonly strokes: Stroke[] = [];
+  /** Linhas que vieram com a fase. */
+  readonly fixed: Stroke[];
   readonly cups: CupState[];
   grainCount = 0;
-  /** Linhas feitas nesta tentativa, inclusive as desfeitas. Toques acidentais não contam. */
+  /** Linhas feitas (ou apagadas) nesta tentativa, inclusive as desfeitas. Toques acidentais não contam. */
   drawn = 0;
+  tick = 0;
+  /** 1 = para baixo; -1 = para cima. */
+  gravity: 1 | -1 = 1;
+  /** Caiu açúcar errado numa caneca exclusiva. */
+  lost = false;
   /** Zonas onde não se desenha, em unidades. */
   readonly noDraw: Rect[];
 
+  /** Cor que o filtro dá ao grão que entra na célula; 0 = sem filtro. */
+  private readonly tint = new Uint8Array(COLS * ROWS);
+  /** Célula de saída do portal, para as células de entrada; 0 = não é portal. */
+  private readonly warp = new Uint32Array(COLS * ROWS);
   private readonly speed = new Float32Array(COLS * ROWS);
   private readonly dir = new Int8Array(COLS * ROWS);
   /** Último passo em que o grão da célula foi processado. */
@@ -59,103 +80,188 @@ export class World {
   /** Grãos por linha da grade, para pular linhas vazias. */
   private readonly rowCount = new Uint16Array(ROWS);
   private readonly pending: number[];
-  tick = 0;
   private seed: number;
-  private current: Stroke | null = null;
-  private last: Point | null = null;
+
+  /** Traço em andamento. */
+  private current: { stroke: Stroke; length: number; broken: boolean } | null = null;
+  /** Posição do dedo, enquanto toca a tela. */
+  cursor: Point | null = null;
+  /** No modo de apagar: como as linhas da fase estavam antes de cada apagada. */
+  private readonly history: Point[][][][] = [];
+  private beforeErase: Point[][][] | null = null;
 
   constructor(readonly level: Level, seed = 1) {
     this.seed = seed >>> 0;
     this.pending = level.emitters.map(() => 0);
-    this.cups = level.cups.map((c) => ({ cell: toCells(c), remaining: c.target, target: c.target, accepts: grainOf(c.color), wrongAt: -1 }));
+    this.cups = level.cups.map((c) => ({
+      cell: toCells(c), flip: !!c.flip, strict: !!c.strict,
+      remaining: c.target, target: c.target, accepts: grainOf(c.color), wrongAt: -1,
+    }));
     this.noDraw = [
-      ...level.cups.map(({ x, y, w, h }) => ({ x: x - SAUCER_OUT, y: y - 4, w: w + 2 * SAUCER_OUT, h: h + SAUCER_H + 8 })),
-      ...level.emitters.map(({ x, y }) => ({ x: x - 24, y: y - 60, w: 48, h: 66 })),
+      ...level.cups.map(({ x, y, w, h, flip }) => ({
+        x: x - SAUCER_OUT, y: y - 4 - (flip ? SAUCER_H : 0), w: w + 2 * SAUCER_OUT, h: h + SAUCER_H + 8,
+      })),
+      // Com gravidade, o açucareiro vira e ocupa os dois lados do bico.
+      ...level.emitters.map(({ x, y }) => ({ x: x - 24, y: y - 60, w: 48, h: level.gravity ? 120 : 66 })),
     ];
     for (const r of level.solids) this.fill(toCells(r));
     for (const f of level.filters ?? []) {
       const r = toCells(f);
       for (let y = r.y; y < r.y + r.h; y++) this.tint.fill(grainOf(f.color), y * COLS + r.x, y * COLS + r.x + r.w);
     }
-    for (const { x, y, w, h } of level.cups) {
-      this.fill(toCells({ x: x - SAUCER_OUT, y: y + h, w: w + 2 * SAUCER_OUT, h: SAUCER_H }));
+    for (const p of level.portals ?? []) {
+      const a = toCells({ ...p.from, w: p.w, h: BAND_H }), b = toCells({ ...p.to, w: p.w, h: BAND_H });
+      const exit = (b.y + (b.h >> 1)) * COLS + b.x;
+      for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) this.warp[(a.y + y) * COLS + a.x + x] = exit + x;
     }
-    for (const { cell: c } of this.cups) {
+    for (const { x, y, w, h, flip } of level.cups) {
+      this.fill(toCells({ x: x - SAUCER_OUT, y: flip ? y - SAUCER_H : y + h, w: w + 2 * SAUCER_OUT, h: SAUCER_H }));
+    }
+    for (const { cell: c, flip } of this.cups) {
       this.fill({ x: c.x, y: c.y, w: CUP_WALL, h: c.h });
       this.fill({ x: c.x + c.w - CUP_WALL, y: c.y, w: CUP_WALL, h: c.h });
-      this.fill({ x: c.x, y: c.y + c.h - CUP_WALL, w: c.w, h: CUP_WALL });
+      this.fill({ x: c.x, y: flip ? c.y : c.y + c.h - CUP_WALL, w: c.w, h: CUP_WALL });
     }
+    this.fixed = (level.lines ?? []).map((path) => {
+      const pts = path.map(([x, y]) => ({ x, y }));
+      const run = [pts[0]];
+      for (let i = 1; i < pts.length; i++) run.push(...between(pts[i - 1], pts[i]));
+      return this.solidify([run]);
+    });
   }
 
-  get won() { return this.cups.length > 0 && this.cups.every((c) => c.remaining === 0); }
+  get won() { return this.cups.length > 0 && !this.lost && this.cups.every((c) => c.remaining === 0); }
+  get canUndo() { return (this.level.erase ? this.history : this.strokes).length > 0; }
 
-  // ---- Desenho -------------------------------------------------------------
+  // ---- Comandos ------------------------------------------------------------
 
   beginStroke(x: number, y: number) {
     this.endStroke();
-    this.current = { runs: [], cells: new Set(), length: 0 };
-    this.strokes.push(this.current);
-    this.last = { x, y };
-    this.stampPoint(x, y);
+    this.cursor = { x, y };
+    if (this.level.erase) {
+      this.beforeErase = this.fixed.map((s) => s.runs);
+      this.eraseAlong(this.cursor, this.cursor);
+      return;
+    }
+    const stroke: Stroke = { runs: [], cells: new Set() };
+    this.strokes.push(stroke);
+    this.current = { stroke, length: 0, broken: true };
+    this.drawPoint(this.cursor);
   }
 
   /** Liga o último ponto a este sem deixar buracos, por mais rápido que o dedo vá. */
   extendStroke(x: number, y: number) {
-    if (!this.current || !this.last) return;
-    const { x: x0, y: y0 } = this.last;
-    const dist = Math.hypot(x - x0, y - y0);
-    const n = Math.ceil(dist);
-    for (let i = 1; i <= n; i++) this.stampPoint(x0 + ((x - x0) * i) / n, y0 + ((y - y0) * i) / n);
-    this.current.length += dist;
-    this.last = { x, y };
+    if (!this.cursor) return;
+    const from = this.cursor, to = { x, y };
+    this.cursor = to;
+    if (this.beforeErase) this.eraseAlong(from, to);
+    else if (this.current) {
+      for (const p of between(from, to)) this.drawPoint(p);
+      this.current.length += Math.hypot(to.x - from.x, to.y - from.y);
+    }
   }
 
   endStroke() {
-    const s = this.current;
-    this.current = this.last = null;
-    this.broken = true;
-    if (s && (s.length < MIN_STROKE || s.cells.size === 0)) {
-      this.strokes.splice(this.strokes.indexOf(s), 1);
-      this.clear(s);
-    } else if (s) this.drawn++;
+    this.cursor = null;
+    if (this.beforeErase) {
+      const before = this.beforeErase;
+      this.beforeErase = null;
+      if (this.fixed.some((s, i) => s.runs !== before[i])) {
+        this.history.push(before);
+        this.drawn++;
+      }
+    }
+    if (this.current) {
+      const { stroke, length } = this.current;
+      this.current = null;
+      if (length < MIN_STROKE || stroke.cells.size === 0) {
+        this.strokes.splice(this.strokes.indexOf(stroke), 1);
+        this.soften(stroke);
+      } else this.drawn++;
+    }
   }
 
   undo() {
     this.endStroke();
-    const s = this.strokes.pop();
-    if (s) this.clear(s);
-  }
-
-  private broken = true;
-
-  private stampPoint(x: number, y: number) {
-    const s = this.current!;
-    if (x < 0 || y < 0 || x >= WORLD_W || y >= WORLD_H || this.noDraw.some((r) => inside(r, x, y))) {
-      this.broken = true;
+    if (this.level.erase) {
+      this.history.pop()?.forEach((runs, i) => { if (this.fixed[i].runs !== runs) this.replaceRuns(i, runs); });
       return;
     }
-    if (this.broken) { s.runs.push([]); this.broken = false; }
-    s.runs[s.runs.length - 1].push({ x, y });
+    const s = this.strokes.pop();
+    if (s) this.soften(s);
+  }
+
+  flip() {
+    if (!this.level.gravity) return;
+    this.gravity = this.gravity === 1 ? -1 : 1;
+    this.speed.fill(1);
+  }
+
+  // ---- Linhas --------------------------------------------------------------
+
+  private drawPoint(p: Point) {
+    const cur = this.current!;
+    if (p.x < 0 || p.y < 0 || p.x >= WORLD_W || p.y >= WORLD_H || this.noDraw.some((r) => inside(r, p.x, p.y))) {
+      cur.broken = true;
+      return;
+    }
+    if (cur.broken) { cur.stroke.runs.push([]); cur.broken = false; }
+    cur.stroke.runs[cur.stroke.runs.length - 1].push(p);
+    this.cover(cur.stroke, p);
+  }
+
+  private eraseAlong(a: Point, b: Point) {
+    this.fixed.forEach((s, i) => {
+      const runs: Point[][] = [];
+      let cut = false;
+      for (const run of s.runs) {
+        let part: Point[] = [];
+        for (const p of run) {
+          if (distToSegment(p, a, b) > ERASE_RADIUS) part.push(p);
+          else {
+            cut = true;
+            if (part.length) runs.push(part);
+            part = [];
+          }
+        }
+        if (part.length) runs.push(part);
+      }
+      if (cut) this.replaceRuns(i, runs);
+    });
+  }
+
+  private replaceRuns(i: number, runs: Point[][]) {
+    this.soften(this.fixed[i]);
+    this.fixed[i] = this.solidify(runs);
+  }
+
+  private solidify(runs: Point[][]): Stroke {
+    const s: Stroke = { runs, cells: new Set() };
+    for (const run of runs) for (const p of run) this.cover(s, p);
+    return s;
+  }
+
+  private soften(s: Stroke) { for (const c of s.cells) this.solid[c]--; }
+
+  /** Torna sólido o quadrado de LINE_CELLS em volta do ponto. */
+  private cover(s: Stroke, { x, y }: Point) {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), r = (LINE_CELLS - 1) / 2;
-    for (let j = cy - r; j <= cy + r; j++) {
-      for (let i = cx - r; i <= cx + r; i++) {
-        if (i < 0 || j < 0 || i >= COLS || j >= ROWS) continue;
+    for (let j = Math.max(0, cy - r); j <= Math.min(ROWS - 1, cy + r); j++) {
+      for (let i = Math.max(0, cx - r); i <= Math.min(COLS - 1, cx + r); i++) {
         const c = j * COLS + i;
         if (s.cells.has(c)) continue;
         s.cells.add(c);
         this.solid[c]++;
-        if (this.grains[c]) this.pushUp(c);
+        if (this.grains[c]) this.pushAside(c);
       }
     }
   }
 
-  private clear(s: Stroke) { for (const c of s.cells) this.solid[c]--; }
-
-  /** Linha desenhada sobre um grão: ele sobe para a célula livre mais próxima, ou some. */
-  private pushUp(from: number) {
+  /** Linha sobre um grão: ele vai para a célula livre mais próxima, contra a gravidade, ou some. */
+  private pushAside(from: number) {
     for (let k = 1; k <= 12; k++) {
-      const c = from - k * COLS;
-      if (c < 0) break;
+      const c = from - k * COLS * this.gravity;
+      if (c < 0 || c >= COLS * ROWS) break;
       if (this.free(c)) { this.move(from, c); return; }
     }
     this.remove(from);
@@ -169,10 +275,11 @@ export class World {
 
   step() {
     this.tick++;
-    // De baixo para cima, para que uma coluna caia junta. O sentido horizontal
-    // alterna para não puxar o açúcar sempre para o mesmo lado.
+    // Começa por onde o açúcar chega, para que uma coluna caia junta. O sentido
+    // horizontal alterna para não puxar o açúcar sempre para o mesmo lado.
     const ltr = this.tick % 2 === 0;
-    for (let y = ROWS - 1; y >= 0; y--) {
+    for (let k = 0; k < ROWS; k++) {
+      const y = this.gravity === 1 ? ROWS - 1 - k : k;
       if (this.rowCount[y] === 0) continue;
       const row = y * COLS;
       for (let i = 0; i < COLS; i++) {
@@ -180,36 +287,44 @@ export class World {
         if (this.grains[c] && this.stamp[c] !== this.tick) this.stepGrain(c);
       }
     }
-    if (!this.won) this.emit();
+    if (!this.won && !this.lost) this.emit();
   }
 
   private stepGrain(start: number) {
+    const fall = COLS * this.gravity;
+    const lastRow = this.gravity === 1 ? ROWS - 1 : 0;
     let c = start;
     let moved = false;
     const n = Math.floor(this.speed[c]);
     this.stamp[c] = this.tick;
     for (let k = 0; k < n; k++) {
       const x = c % COLS;
-      // Saiu da tela por baixo ou pelos lados.
-      if (c + COLS >= COLS * ROWS || x === 0 || x === COLS - 1) { this.remove(c); return; }
-      const d = this.dir[c];
-      const below = c + COLS;
+      if (x === 0 || x === COLS - 1) { this.remove(c); return; }
       let next = -1;
-      if (this.free(below)) next = below;
-      // A diagonal exige o lado livre também, senão o grão vazaria por linhas finas.
-      else if (this.free(below + d) && this.free(c + d)) next = below + d;
-      else if (this.free(below - d) && this.free(c - d)) { next = below - d; this.dir[c] = -d; }
-
-      if (next < 0) {
-        const roll = this.solid[below] ? this.findDrop(c, d) || this.findDrop(c, -d) : 0;
-        if (roll) {
-          this.dir[c] = roll;
-          this.speed[c] = Math.max(1, this.speed[c] * 0.9);
-          this.move(c, c + roll);
-          moved = true;
+      if ((c - x) / COLS === lastRow) {
+        if (!this.level.wrap) { this.remove(c); return; }
+        const across = (ROWS - 1 - lastRow) * COLS + x;
+        if (this.free(across)) next = across;
+      } else {
+        const d = this.dir[c];
+        const below = c + fall;
+        if (this.free(below)) next = below;
+        // A diagonal exige o lado livre também, senão o grão vazaria por linhas finas.
+        else if (this.free(below + d) && this.free(c + d)) next = below + d;
+        else if (this.free(below - d) && this.free(c - d)) { next = below - d; this.dir[c] = -d; }
+        else if (this.solid[below]) {
+          const roll = this.findDrop(c, d, fall) || this.findDrop(c, -d, fall);
+          if (roll) {
+            this.dir[c] = roll;
+            this.speed[c] = Math.max(1, this.speed[c] * 0.9);
+            this.move(c, c + roll);
+            moved = true;
+          }
         }
-        break;
       }
+      const exit = next < 0 ? 0 : this.warp[next];
+      if (exit) next = this.free(exit) ? exit : -1;
+      if (next < 0) break;
       this.move(c, next);
       c = next;
       moved = true;
@@ -219,13 +334,13 @@ export class World {
     else if (this.grains[c]) this.speed[c] = Math.min(MAX_SPEED, this.speed[c] + ACCEL);
   }
 
-  /** Há um degrau para baixo a até ROLL_REACH células neste lado? Devolve o lado, ou 0. */
-  private findDrop(c: number, d: number): number {
+  /** Há um degrau a até ROLL_REACH células neste lado? Devolve o lado, ou 0. */
+  private findDrop(c: number, d: number, fall: number): number {
     const x = c % COLS;
     for (let i = 1; i <= ROLL_REACH; i++) {
       const nx = x + d * i;
       if (nx < 0 || nx >= COLS || !this.free(c + d * i)) return 0;
-      if (this.free(c + d * i + COLS)) return d;
+      if (this.free(c + d * i + fall)) return d;
     }
     return 0;
   }
@@ -234,18 +349,23 @@ export class World {
     const x = c % COLS, y = (c - x) / COLS;
     for (const cup of this.cups) {
       const r = cup.cell;
-      if (x >= r.x + CUP_WALL && x < r.x + r.w - CUP_WALL && y >= r.y + CUP_WALL && y < r.y + r.h) {
-        const right = this.grains[c] === cup.accepts;
-        this.remove(c);
-        if (!right) cup.wrongAt = this.tick;
-        else if (cup.remaining > 0) cup.remaining--;
-        return true;
+      if (x < r.x + CUP_WALL || x >= r.x + r.w - CUP_WALL) continue;
+      // Passada a boca, já conta.
+      if (cup.flip ? y < r.y || y >= r.y + r.h - CUP_WALL : y < r.y + CUP_WALL || y >= r.y + r.h) continue;
+      const right = this.grains[c] === cup.accepts;
+      this.remove(c);
+      if (right) { if (cup.remaining > 0) cup.remaining--; }
+      else if (cup.remaining > 0) {
+        cup.wrongAt = this.tick;
+        if (cup.strict) this.lost = true;
       }
+      return true;
     }
     return false;
   }
 
   private emit() {
+    if (this.grainCount >= (this.level.wrap ? MAX_GRAINS_WRAP : MAX_GRAINS)) return;
     this.level.emitters.forEach((e, i) => {
       this.pending[i] += e.rate / STEPS_PER_SECOND;
       while (this.pending[i] >= 1) {

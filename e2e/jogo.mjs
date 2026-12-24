@@ -88,9 +88,13 @@ async function play(width, height, first, last) {
     assert.equal(await level(page), `Level ${id}`);
     let full = 0;
     for (const step of solutions[id]) {
-      if (typeof step !== "number") { await swipe(step); continue; }
-      await page.waitForFunction((n) => Number(document.getElementById("game").dataset.full) > n, full++, { timeout: 20000 });
-      for (let i = 0; i < step; i++) await page.locator("#undo").tap();
+      if (Array.isArray(step)) await swipe(step);
+      else if (step === "girar") await page.locator("#gravity").tap();
+      else if (typeof step === "object") await page.waitForTimeout(step.s * 1000);
+      else {
+        await page.waitForFunction((n) => Number(document.getElementById("game").dataset.full) > n, full++, { timeout: 25000 });
+        if (typeof step === "number") for (let i = 0; i < step; i++) await page.locator("#undo").tap();
+      }
     }
     await page.waitForTimeout(2300);
     await shot(`level${id}`);
@@ -112,6 +116,21 @@ async function play(width, height, first, last) {
   return `fases ${first} a ${last} em ${name}`;
 }
 
+/** Açúcar branco na caneca exclusiva rosa. */
+async function lose() {
+  const { ctx, page, errors, swipe, shot } = await open(360, 640);
+  await page.locator("#menu").tap();
+  await page.locator('[data-id="24"]').tap();
+  await swipe([[200, 360], [90, 440]]);
+  await page.locator("#lose").waitFor({ state: "visible", timeout: 10000 });
+  await shot("derrota");
+  await page.locator("#retry").tap();
+  assert(await page.locator("#lose").isHidden() && await page.locator("#undo").isDisabled(), "tentar de novo recomeça");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  return "derrota";
+}
+
 /** Celular intermediário simulado (CPU 6x mais lenta) com açúcar represado. */
 async function measure() {
   const { ctx, page, cdp, swipe } = await open(390, 844, "#fps");
@@ -127,9 +146,10 @@ async function measure() {
 const jobs = process.argv[2] === "desempenho"
   ? [measure()]
   : [
-      controls(360, 560), controls(390, 844),
+      lose(), controls(360, 560), controls(390, 844),
       play(360, 640, 1, 3), play(412, 915, 4, 5), play(360, 560, 6, 8), play(390, 844, 9, 11),
-      play(360, 640, 12, 13), play(390, 844, 14, 15), play(412, 915, LAST, LAST),
+      play(360, 640, 12, 13), play(390, 844, 14, 15), play(412, 915, 16, 18),
+      play(360, 560, 19, 21), play(390, 844, 22, 24), play(360, 640, 25, 27), play(412, 915, LAST, LAST),
     ];
 try { for (const r of await Promise.all(jobs)) console.log(`ok: ${r}`); }
 finally { await browser.close(); }

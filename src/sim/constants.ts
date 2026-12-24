@@ -15,6 +15,13 @@ export const ROLL_REACH = 6;
 /** Espessura da linha, em células. */
 export const LINE_CELLS = 3;
 export const LINE_WIDTH = LINE_CELLS * CELL;
+/** Raio da borracha, em unidades. */
+export const ERASE_RADIUS = 7;
+/** Altura de filtros e portais, em unidades. */
+export const BAND_H = 14;
+/** Acima disto o bico espera. Com tela contínua o açúcar não vai embora, e o limite é menor. */
+export const MAX_GRAINS = 6000;
+export const MAX_GRAINS_WRAP = 1000;
 /** Traços menores que isto (em unidades) são toques acidentais. */
 export const MIN_STROKE = 6;
 /** Espessura da parede da caneca, em células. */
